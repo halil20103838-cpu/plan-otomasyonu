@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>20 Sayfalı Plan ve Hesaplama Otomasyonu</title>
+  <style>
+    :root {
+      --form-bg: #0f141e;
+      --panel-bg: #181f2e;
+      --input-bg: #242e42;
+      --text: #f1f5f9;
+      --accent: #3b82f6;
+      --active: #10b981;
+      --border: #334155;
+      --table-head: #0f172a;
+      --row-selected: #1e3a8a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 10px;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--form-bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .page-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 8px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .page-btn.active {
+      background: var(--active);
+    }
+
+    .theme-bar {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    select, input, textarea, button {
+      font-family: inherit;
+    }
+
+    select, input, textarea {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: #dc2626;
+    }
+
+    .btn-success {
+      background: #059669;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 10px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sub-panel {
+      background: var(--form-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th {
+      background: var(--table-head);
+      color: #fff;
+      text-align: left;
+      padding: 9px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    tr.selected td {
+      background: var(--row-selected);
+    }
+
+    .live-result {
+      white-space: pre-line;
+      font-size: 13px;
+      line-height: 1.5;
+      font-weight: 600;
+    }
+
+    .example-box {
+      white-space: pre-line;
+      font-size: 12.5px;
+      line-height: 1.45;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      margin-bottom: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="topNav" class="topbar"></div>
+
+  <div class="theme-bar">
+    <span class="badge">Renk Teması:</span>
+    <select id="themeSelect">
+      <option value="dark">Koyu Gece Teması</option>
+      <option value="blue">Açık Mavi Tema</option>
+      <option value="green">Zümrüt Yeşil Tema</option>
+      <option value="purple">Mor / Lavanta Tema</option>
+      <option value="amber">Sıcak Kehribar Tema</option>
+    </select>
+    <button class="btn" onclick="applyTheme()">Tüm Sayfalara Uygula</button>
+    <span id="activePageBadge" class="badge"></span>
+    <span id="selectedIdBadge" class="badge">Seçili Kayıt ID: Yok</span>
+  </div>
+
+  <div class="workspace">
+    <main>
+      <section id="calcSection" class="card" style="display:none;">
+        <div class="card-title">1. HESAPLAMA — ANLIK SAĞ PANEL VE YAN KAYIT PANELİ</div>
+        <div class="calc-grid">
+          <div class="sub-panel">
+            <div class="field" style="margin-bottom:8px;">
+              <label>Hesap Başlığı</label>
+              <input id="calcTitle" type="text" placeholder="Örn: Aylık İş Geliri" oninput="updateLiveCalc()" />
+            </div>
+            <div class="field-grid" style="margin-bottom:8px;">
+              <div class="field">
+                <label>1. Sayı</label>
+                <input id="calcNumA" type="number" step="any" value="0" oninput="updateLiveCalc()" />
+              </div>
+              <div class="field">
+                <label>2. Sayı</label>
+                <input id="calcNumB" type="number" step="any" value="1" oninput="updateLiveCalc()" />
+              </div>
+            </div>
+            <div class="field">
+              <label>İşlem Türü</label>
+              <select id="calcOp" onchange="updateLiveCalc()">
+                <option value="mul">Çarpma (1. Sayı x 2. Sayı)</option>
+                <option value="add">Toplama (1. Sayı + 2. Sayı)</option>
+                <option value="sub">Çıkarma (1. Sayı - 2. Sayı)</option>
+                <option value="div">Bölme (1. Sayı / 2. Sayı)</option>
+                <option value="pct">Yüzde Oranı ((1. Sayı x 2. Sayı) / 100)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sub-panel">
+            <div class="card-title">SAĞ PANEL: ANLIK SONUÇ</div>
+            <div id="liveCalcOutput" class="live-result"></div>
+          </div>
+
+          <div class="sub-panel">
+            <div class="card-title">YAN PANEL: HESAPLAMA KAYDI</div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Kayıt Notu</label>
+              <textarea id="calcSaveNote" rows="3" placeholder="Bu hesapla ilgili not yaz..."></textarea>
+            </div>
+            <button class="btn btn-success" style="width:100%;" onclick="saveCalcRecord()">Panele Kaydet (Ekle)</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="standardSection" class="card" style="display:none;">
+        <div id="pageFormTitle" class="card-title">SAYFA FORMU</div>
+        <div class="field-grid">
+          <div class="field">
+            <label id="lblBaslik">Başlık</label>
+            <input id="fBaslik" type="text" />
+          </div>
+          <div class="field">
+            <label id="lblDetay1">Detay 1</label>
+            <input id="fDetay1" type="text" />
+          </div>
+          <div class="field">
+            <label id="lblDetay2">Detay 2</label>
+            <input id="fDetay2" type="text" />
+          </div>
+          <div class="field">
+            <label id="lblSayi1">Sayı 1</label>
+            <input id="fSayi1" type="number" step="any" value="0" />
+          </div>
+          <div class="field">
+            <label id="lblSayi2">Sayı 2</label>
+            <input id="fSayi2" type="number" step="any" value="0" />
+          </div>
+          <div class="field">
+            <label id="lblNot">Not</label>
+            <input id="fNot" type="text" />
+          </div>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-success" onclick="addStandardRecord()">Ekle</button>
+          <button class="btn" onclick="updateRecord()">Güncelle</button>
+          <button class="btn btn-danger" onclick="deleteRecord()">Sil</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="action-row" id="calcTableActions" style="display:none;">
+          <button class="btn" onclick="updateRecord()">Seçiliyi Güncelle</button>
+          <button class="btn btn-danger" onclick="deleteRecord()">Seçiliyi Sil</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Başlık</th>
+                <th>Detay 1</th>
+                <th>Detay 2</th>
+                <th>Sayı 1</th>
+                <th>Sayı 2</th>
+                <th>Not</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <aside class="card">
+      <div class="card-title">BU SAYFAYA NE YAZILIR?</div>
+      <div id="exampleBox" class="example-box"></div>
+
+      <div class="card-title">SAĞ HIZLI NOT PANELİ</div>
+      <div class="field" style="margin-bottom:8px;">
+        <textarea id="sideQuickNote" rows="6" placeholder="Aklına gelen notu buraya yaz..."></textarea>
+      </div>
+      <button class="btn btn-success" style="width:100%;" onclick="saveSideNote()">Sağ Notu Sayfaya Kaydet</button>
+    </aside>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "plan_otomasyonu_20_sayfa_v1";
+
+    const PAGES = [
+      { code: "hesaplama", name: "1. Hesaplama", labels: ["Başlık", "İşlem", "Durum", "1. Sayı", "2. Sayı", "Not"], example: "Günlük kazanç: 1500 x 20 = 30.000\nYüzde hesabı: 50000 % 18 = 9.000\nSayı yazdıkça sağ panelde anlık görünür, yan panelden kaydedebilirsin." },
+      { code: "is_imkanlari", name: "2. İş İmkanları", labels: ["İş / Fırsat", "Çalışma Şekli", "Başvuru Durumu", "Tahmini Gelir", "Öncelik (1-5)", "İletişim / Adım"], example: "Başlık: Arayüz / Web İş Fırsatı\nÇalışma Şekli: Uzaktan / Proje\nDurum: Görüşme Bekleniyor | Gelir: 15000" },
+      { code: "zaman_dilimi", name: "3. Zaman Dilimi", labels: ["Zaman Bloğu", "Saat Aralığı", "Sabit / Esnek", "Süre (Dk)", "Gün Dilimi", "Dikkat Notu"], example: "Başlık: Derin İş & Plan Bloğu\nSaat Aralığı: 09:30 - 11:30\nSabit/Esnek: Sabit | Süre: 120" },
+      { code: "fiziksel_enerji", name: "4. Fiziksel Enerji", labels: ["Aktivite / Durum", "Tür", "Beden Tepkisi", "Fizik Puan (1-5)", "Süre (Dk)", "Yorgunluk Notu"], example: "Başlık: Tempolu Yürüyüş\nTür: Açık Hava | Tepki: Dinç\nFizik Puan: 4 | Süre: 35" },
+      { code: "zihinsel_enerji", name: "5. Zihinsel Enerji", labels: ["Zihin Kaydı", "Odak Seviyesi", "Zihin Yükü", "Zihin Puan (1-5)", "Mola (Dk)", "Kafa Açan Şey"], example: "Başlık: Ekran Molası\nOdak: Düşük | Yük: Ağır\nZihin Puan: 2 | Mola: 20" },
+      { code: "gelir_hedefleri", name: "6. Gelir Hedefleri", labels: ["Gelir Hedefi", "Dönem", "Gelir Kaynağı", "Hedef Tutar", "Mevcut Tutar", "Eksik Adımlar"], example: "Başlık: Aylık Birikim Hedefi\nDönem: Aylık | Kaynak: İş & Proje\nHedef: 30000 | Mevcut: 12000" },
+      { code: "butce_gider", name: "7. Gider & Bütçe", labels: ["Gider Kalemi", "Kategori", "Kısılabilir mi?", "Bütçe Sınırı", "Harcanan", "Tasarruf Notu"], example: "Başlık: Dışarı Harcama\nKategori: Değişken | Kısılabilir: Evet\nBütçe: 4000 | Harcanan: 1650" },
+      { code: "projeler", name: "8. Projeler", labels: ["Proje Adı", "Alan / Araç", "Aşama", "Tamamlanma %", "Kalan Gün", "Sıradaki Adım"], example: "Başlık: Plan Otomasyonu\nAlan: Web / Tablet | Aşama: Aktif\nTamamlanma %: 70 | Kalan Gün: 5" },
+      { code: "beceri_egitim", name: "9. Beceri & Eğitim", labels: ["Öğrenilecek Konu", "Kaynak", "Uygulama Alanı", "Çalışma (Dk)", "Seviye %", "Pratik Görevi"], example: "Başlık: Veri Yapıları ve Mantık\nKaynak: Kendi Çalışma | Alan: Geliştirme\nÇalışma: 60 | Seviye %: 55" },
+      { code: "iletisim_ag", name: "10. İletişim & Ağ", labels: ["Kişi / Kurum", "Kanal", "Dönüş Durumu", "Takip Günü", "Önem (1-5)", "Konuşma Özeti"], example: "Başlık: İş Teklifi Takibi\nKanal: Mesaj / Mail | Durum: Bekliyor\nTakip Günü: 2 | Önem: 4" },
+      { code: "haftalik_rutin", name: "11. Haftalık Rutin", labels: ["Rutin Görev", "Gün(ler)", "Tekrar Sıklığı", "Süre (Dk)", "Haftalık Sayı", "Rutin Kuralı"], example: "Başlık: Haftalık Bütçe Kontrolü\nGünler: Pazar | Sıklık: Her Hafta\nSüre: 40 | Haftalık Sayı: 1" },
+      { code: "uzun_vadeli", name: "12. Uzun Vadeli", labels: ["Büyük Hedef", "Vade", "Ana Sütun", "Hedef Puan", "İlerleme %", "Kilometre Taşı"], example: "Başlık: Kendi Düzenli Gelir Sistemim\nVade: 6 Ay | Sütun: İş & Para\nHedef: 100 | İlerleme %: 30" },
+      { code: "gunluk_oncelik", name: "13. Günlük Öncelik", labels: ["Bugünkü Ana İş", "Zaman Penceresi", "Kritiklik", "Öncelik Sırası", "Süre (Dk)", "Sağlayacağı Etki"], example: "Başlık: En Kritik İşi Bitirmek\nPencere: Sabah | Kritiklik: Yüksek\nSıra: 1 | Süre: 90" },
+      { code: "yan_gelir", name: "14. Yan Gelir", labels: ["Yan Gelir Fikri", "Model", "Başlangıç Durumu", "Masraf", "Potansiyel Gelir", "İlk Test Adımı"], example: "Başlık: Dijital Şablon / Hizmet\nModel: Hizmet | Durum: Hazırlık\nMasraf: 0 | Potansiyel: 8000" },
+      { code: "maliyet_kar", name: "15. Maliyet & Kâr", labels: ["İş / Ürün Kalemi", "Maliyet Türü", "Fiyat Notu", "Birim Maliyet", "Satış / Getiri", "Net Kâr Notu"], example: "Başlık: Hizmet Paketi Kârlılığı\nTür: Doğrudan | Not: Net Kazanç\nMaliyet: 400 | Getiri: 2200" },
+      { code: "aliskanlik", name: "16. Alışkanlık", labels: ["Alışkanlık", "Tetikleyici", "Seri Durumu", "Hedef Gün", "Tamamlanan", "Koruma Notu"], example: "Başlık: Günlük Plan Güncelleme\nTetikleyici: Akşam 21:00 | Seri: 6 Gün\nHedef Gün: 30 | Tamamlanan: 6" },
+      { code: "stres_mola", name: "17. Stres & Mola", labels: ["Stres / Mola Kaydı", "Mola Türü", "Etki", "Stres (1-5)", "Mola (Dk)", "Rahatlatan Yöntem"], example: "Başlık: Göz & Nefes Molası\nTür: Kısa Mola | Etki: Rahatlatıcı\nStres: 2 | Mola: 15" },
+      { code: "araclar", name: "18. Araçlar", labels: ["Araç / Uygulama", "Kullanım Amacı", "Ücret Durumu", "Aylık Maliyet", "Verim (1-5)", "Kullanım Notu"], example: "Başlık: Plan Tablet Paneli\nAmaç: Günlük Takip | Durum: Ücretsiz\nMaliyet: 0 | Verim: 5" },
+      { code: "haftalik_ozet", name: "19. Haftalık Özet", labels: ["Haftalık Özet", "En İyi Gün", "Aksayan Kısım", "Biten İş", "Ertelenen İş", "Gelecek Hafta Kararı"], example: "Başlık: Haftalık Değerlendirme\nEn İyi Gün: Perşembe | Aksayan: Geç Saat\nBiten İş: 15 | Ertelenen: 2" },
+      { code: "aylik_vizyon", name: "20. Aylık Vizyon", labels: ["Ayın Ana Teması", "Odak Alanı", "Hedef Durumu", "Ay Hedef Tutar", "Başarı %", "Ay Sonu Notu"], example: "Başlık: Bu Ayın Odak Noktası\nOdak: Gelir & Düzen | Durum: Sürüyor\nHedef: 25000 | Başarı %: 45" }
+    ];
+
+    const THEMES = {
+      dark: { formBg: "#0f141e", panelBg: "#181f2e", inputBg: "#242e42", text: "#f1f5f9", accent: "#3b82f6", border: "#334155", tableHead: "#0f172a", rowSelected: "#1e3a8a" },
+      blue: { formBg: "#dbeafe", panelBg: "#ffffff", inputBg: "#f1f5f9", text: "#0f172a", accent: "#2563eb", border: "#cbd5e1", tableHead: "#1e3a8a", rowSelected: "#bfdbfe" },
+      green: { formBg: "#d1fae5", panelBg: "#ffffff", inputBg: "#ecfdf5", text: "#064e3b", accent: "#059669", border: "#a7f3d0", tableHead: "#065f46", rowSelected: "#a7f3d0" },
+      purple: { formBg: "#ede9fe", panelBg: "#ffffff", inputBg: "#f5f3ff", text: "#2e1065", accent: "#7c3aed", border: "#ddd6fe", tableHead: "#4c1d95", rowSelected: "#ddd6fe" },
+      amber: { formBg: "#fef3c7", panelBg: "#ffffff", inputBg: "#fffbeb", text: "#78350f", accent: "#d97706", border: "#fde68a", tableHead: "#92400e", rowSelected: "#fde68a" }
+    };
+
+    let state = loadState();
+    let activePage = 0;
+    let selectedId = null;
+    let lastCalcResult = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { nextId: 1, theme: "dark", records: [] };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function applyTheme() {
+      const key = document.getElementById("themeSelect").value;
+      const t = THEMES[key] || THEMES.dark;
+      state.theme = key;
+      saveState();
+
+      const root = document.documentElement.style;
+      root.setProperty("--form-bg", t.formBg);
+      root.setProperty("--panel-bg", t.panelBg);
+      root.setProperty("--input-bg", t.inputBg);
+      root.setProperty("--text", t.text);
+      root.setProperty("--accent", t.accent);
+      root.setProperty("--border", t.border);
+      root.setProperty("--table-head", t.tableHead);
+      root.setProperty("--row-selected", t.rowSelected);
+    }
+
+    function buildTopNav() {
+      const nav = document.getElementById("topNav");
+      nav.innerHTML = "";
+      PAGES.forEach((p, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "page-btn" + (idx === activePage ? " active" : "");
+        btn.textContent = p.name;
+        btn.onclick = () => selectPage(idx);
+        nav.appendChild(btn);
+      });
+    }
+
+    function selectPage(idx) {
+      activePage = idx;
+      selectedId = null;
+      document.getElementById("selectedIdBadge").textContent = "Seçili Kayıt ID: Yok";
+
+      const p = PAGES[idx];
+      document.getElementById("activePageBadge").textContent = `Aktif Sayfa: ${p.name}`;
+      document.getElementById("exampleBox").textContent = p.example;
+
+      const isCalc = idx === 0;
+      document.getElementById("calcSection").style.display = isCalc ? "block" : "none";
+      document.getElementById("standardSection").style.display = isCalc ? "none" : "block";
+      document.getElementById("calcTableActions").style.display = isCalc ? "flex" : "none";
+
+      if (!isCalc) {
+        document.getElementById("pageFormTitle").textContent = `${p.name.toUpperCase()} — EKLE / GÜNCELLE / SİL`;
+        document.getElementById("lblBaslik").textContent = p.labels[0];
+        document.getElementById("lblDetay1").textContent = p.labels[1];
+        document.getElementById("lblDetay2").textContent = p.labels[2];
+        document.getElementById("lblSayi1").textContent = p.labels[3];
+        document.getElementById("lblSayi2").textContent = p.labels[4];
+        document.getElementById("lblNot").textContent = p.labels[5];
+        clearStandardInputs();
+      } else {
+        updateLiveCalc();
+      }
+
+      buildTopNav();
+      renderTable();
+    }
+
+    function toNum(v) {
+      const n = parseFloat(String(v || "0").replace(",", "."));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function updateLiveCalc() {
+      const title = document.getElementById("calcTitle").value.trim() || "Hesaplama";
+      const a = toNum(document.getElementById("calcNumA").value);
+      const b = toNum(document.getElementById("calcNumB").value);
+      const op = document.getElementById("calcOp").value;
+      const opText = document.getElementById("calcOp").selectedOptions[0].text;
+
+      let res = 0;
+      if (op === "mul") res = a * b;
+      else if (op === "add") res = a + b;
+      else if (op === "sub") res = a - b;
+      else if (op === "div") res = b !== 0 ? a / b : 0;
+      else if (op === "pct") res = (a * b) / 100;
+
+      lastCalcResult = res;
+      document.getElementById("liveCalcOutput").textContent =
+        `Başlık: ${title}\n1. Sayı: ${a.toLocaleString("tr-TR")} | 2. Sayı: ${b.toLocaleString("tr-TR")}\nİşlem: ${opText}\n------------------------------\nANLIK SONUÇ: ${res.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`;
+    }
+
+    function insertRecord(rec) {
+      rec.id = state.nextId++;
+      rec.pageCode = PAGES[activePage].code;
+      state.records.unshift(rec);
+      saveState();
+      renderTable();
+    }
+
+    function saveCalcRecord() {
+      updateLiveCalc();
+      const title = document.getElementById("calcTitle").value.trim() || "Hesap Kaydı";
+      const a = toNum(document.getElementById("calcNumA").value);
+      const b = toNum(document.getElementById("calcNumB").value);
+      const opText = document.getElementById("calcOp").selectedOptions[0].text;
+      const noteBase = document.getElementById("calcSaveNote").value.trim();
+      const note = `${noteBase} | Sonuç: ${lastCalcResult.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`.replace(/^\s*\|\s*/, "");
+
+      insertRecord({ baslik: title, detay1: opText, detay2: "Kaydedildi", sayi1: a, sayi2: b, notMetni: note });
+      document.getElementById("calcSaveNote").value = "";
+    }
+
+    function addStandardRecord() {
+      const baslik = document.getElementById("fBaslik").value.trim();
+      if (!baslik) {
+        alert("Lütfen önce başlık gir.");
+        return;
+      }
+
+      insertRecord({
+        baslik,
+        detay1: document.getElementById("fDetay1").value.trim(),
+        detay2: document.getElementById("fDetay2").value.trim(),
+        sayi1: toNum(document.getElementById("fSayi1").value),
+        sayi2: toNum(document.getElementById("fSayi2").value),
+        notMetni: document.getElementById("fNot").value.trim()
+      });
+
+      clearStandardInputs();
+    }
+
+    function saveSideNote() {
+      const text = document.getElementById("sideQuickNote").value.trim();
+      if (!text) {
+        alert("Sağ not kutusuna bir not yaz.");
+        return;
+      }
+
+      insertRecord({
+        baslik: `${PAGES[activePage].name} - Hızlı Not`,
+        detay1: "Sağ Not Paneli",
+        detay2: "Not",
+        sayi1: 0,
+        sayi2: 0,
+        notMetni: text
+      });
+
+      document.getElementById("sideQuickNote").value = "";
+    }
+
+    function clearStandardInputs() {
+      document.getElementById("fBaslik").value = "";
+      document.getElementById("fDetay1").value = "";
+      document.getElementById("fDetay2").value = "";
+      document.getElementById("fSayi1").value = "0";
+      document.getElementById("fSayi2").value = "0";
+      document.getElementById("fNot").value = "";
+    }
+
+    function selectRow(rec) {
+      selectedId = rec.id;
+      document.getElementById("selectedIdBadge").textContent = `Seçili Kayıt ID: #${rec.id}`;
+
+      if (activePage === 0) {
+        document.getElementById("calcTitle").value = rec.baslik;
+        document.getElementById("calcNumA").value = rec.sayi1;
+        document.getElementById("calcNumB").value = rec.sayi2;
+        document.getElementById("calcSaveNote").value = rec.notMetni;
+        updateLiveCalc();
+      } else {
+        document.getElementById("fBaslik").value = rec.baslik;
+        document.getElementById("fDetay1").value = rec.detay1;
+        document.getElementById("fDetay2").value = rec.detay2;
+        document.getElementById("fSayi1").value = rec.sayi1;
+        document.getElementById("fSayi2").value = rec.sayi2;
+        document.getElementById("fNot").value = rec.notMetni;
+      }
+
+      document.getElementById("sideQuickNote").value = rec.notMetni;
+      renderTable();
+    }
+
+    function updateRecord() {
+      if (!selectedId) {
+        alert("Güncellemek için tablodan bir kayıt seç.");
+        return;
+      }
+
+      const idx = state.records.findIndex(r => r.id === selectedId);
+      if (idx === -1) return;
+
+      if (activePage === 0) {
+        const title = document.getElementById("calcTitle").value.trim();
+        if (!title) return alert("Başlık boş olamaz.");
+        state.records[idx].baslik = title;
+        state.records[idx].sayi1 = toNum(document.getElementById("calcNumA").value);
+        state.records[idx].sayi2 = toNum(document.getElementById("calcNumB").value);
+        state.records[idx].notMetni = document.getElementById("calcSaveNote").value.trim();
+      } else {
+        const title = document.getElementById("fBaslik").value.trim();
+        if (!title) return alert("Başlık boş olamaz.");
+        state.records[idx].baslik = title;
+        state.records[idx].detay1 = document.getElementById("fDetay1").value.trim();
+        state.records[idx].detay2 = document.getElementById("fDetay2").value.trim();
+        state.records[idx].sayi1 = toNum(document.getElementById("fSayi1").value);
+        state.records[idx].sayi2 = toNum(document.getElementById("fSayi2").value);
+        state.records[idx].notMetni = document.getElementById("fNot").value.trim();
+      }
+
+      saveState();
+      renderTable();
+    }
+
+    function deleteRecord() {
+      if (!selectedId) {
+        alert("Silmek için tablodan bir kayıt seç.");
+        return;
+      }
+
+      state.records = state.records.filter(r => r.id !== selectedId);
+      selectedId = null;
+      document.getElementById("selectedIdBadge").textContent = "Seçili Kayıt ID: Yok";
+      saveState();
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("recordsBody");
+      tbody.innerHTML = "";
+
+      const code = PAGES[activePage].code;
+      const rows = state.records.filter(r => r.pageCode === code);
+
+      rows.forEach(rec => {
+        const tr = document.createElement("tr");
+        if (rec.id === selectedId) tr.className = "selected";
+        tr.onclick = () => selectRow(rec);
+
+        [rec.id, rec.baslik, rec.detay1, rec.detay2, rec.sayi1, rec.sayi2, rec.notMetni].forEach(val => {
+          const td = document.createElement("td");
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("themeSelect").value = state.theme || "dark";
+    applyTheme();
+    selectPage(0);
+  </script>
+</body>
+</html>
