@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>AVIAN ARENA MOBILE // Kuş Savaşları & Yükseltme</title>
+<style>
+  :root {
+    --bg: #050914;
+    --panel: rgba(11, 19, 36, 0.88);
+    --panel-border: rgba(88, 196, 255, 0.25);
+    --cyan: #48d1ff;
+    --amber: #ffbe3b;
+    --rose: #ff4d6d;
+    --emerald: #2ee59d;
+    --violet: #b17bff;
+    --text: #eef5ff;
+    --muted: #93a7c8;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .top-bar {
+    position: absolute;
+    top: max(8px, env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 11px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  .stats-group {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 54px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .stat-val {
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .c-cyan { color: var(--cyan); }
+  .c-amber { color: var(--amber); }
+  .c-rose { color: var(--rose); }
+  .c-emerald { color: var(--emerald); }
+  .c-violet { color: var(--violet); }
+
+  .bars-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 170px;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .bar-name {
+    width: 44px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 100%;
+    transition: width 0.12s linear;
+    border-radius: 999px;
+  }
+
+  .bar-fill.hp {
+    background: linear-gradient(90deg, #ff4d6d, #ffbe3b 48%, #2ee59d);
+  }
+
+  .bar-fill.feather {
+    background: linear-gradient(90deg, #7c4dff, #d18aff);
+  }
+
+  .bar-num {
+    width: 34px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 10px;
+  }
+
+  .top-right-controls {
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+  }
+
+  button.icon-btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    min-height: 36px;
+  }
+
+  button.icon-btn.upgrade-highlight {
+    border-color: var(--amber);
+    color: var(--amber);
+    box-shadow: 0 0 12px rgba(255, 190, 59, 0.25);
+  }
+
+  /* Mobile-only touch controls */
+  .mobile-controls {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  .joystick-zone {
+    position: absolute;
+    left: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: 132px;
+    height: 132px;
+    border-radius: 999px;
+    background: rgba(11, 19, 36, 0.58);
+    border: 2px solid rgba(72, 209, 255, 0.35);
+    backdrop-filter: blur(6px);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .joystick-knob {
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 35%, #7ae0ff, #1d9bf0);
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    transform: translate(0px, 0px);
+  }
+
+  .mobile-action-pad {
+    position: absolute;
+    right: 14px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .skill-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .touch-btn {
+    border-radius: 14px;
+    border: 1.5px solid rgba(72, 209, 255, 0.5);
+    background: rgba(11, 19, 36, 0.82);
+    color: var(--text);
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .touch-btn.skill {
+    width: 56px;
+    height: 56px;
+    font-size: 11px;
+  }
+
+  .touch-btn.skill .sk-sub {
+    font-size: 9px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .touch-btn.skill.cd-lock {
+    opacity: 0.48;
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  .touch-btn.fire-btn {
+    width: 84px;
+    height: 64px;
+    font-size: 13px;
+    background: linear-gradient(135deg, rgba(255, 77, 109, 0.85), rgba(255, 190, 59, 0.85));
+    color: #060d19;
+    border-color: #ffbe3b;
+  }
+
+  .banner-msg {
+    position: fixed;
+    top: 22%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(8, 15, 30, 0.92);
+    border: 1px solid rgba(72, 209, 255, 0.55);
+    padding: 9px 18px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 15;
+    text-align: center;
+    max-width: 90vw;
+  }
+
+  .banner-msg.show {
+    opacity: 1;
+    transform: translate(-50%, -54%);
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 15, 0.86);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    padding: 12px;
+  }
+
+  .overlay.open {
+    display: flex;
+  }
+
+  .overlay * {
+    touch-action: auto;
+  }
+
+  .modal {
+    width: min(820px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #0b1324;
+    border: 1px solid rgba(72, 209, 255, 0.35);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
+  }
+
+  .modal h1, .modal h2 {
+    margin: 0 0 6px 0;
+  }
+
+  .modal h1 {
+    font-size: 22px;
+    background: linear-gradient(90deg, #48d1ff, #2ee59d, #ffbe3b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
+
+  .section-box {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--cyan);
+    margin-bottom: 9px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  input[type="text"], select {
+    background: rgba(5, 10, 22, 0.9);
+    border: 1px solid rgba(72, 209, 255, 0.28);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .swatch-row {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+
+  .swatch.active {
+    border-color: #ffffff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+  }
+
+  .custom-layout {
+    display: grid;
+    grid-template-columns: 165px 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+
+  @media (max-width: 600px) {
+    .custom-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .preview-box {
+    background: radial-gradient(circle at center, rgba(72, 209, 255, 0.14), rgba(5, 9, 20, 0.95));
+    border: 1px solid rgba(72, 209, 255, 0.25);
+    border-radius: 14px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .upgrade-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .upg-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(72, 209, 255, 0.25);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .upg-card h4 {
+    margin: 0;
+    font-size: 13px;
+    color: var(--cyan);
+  }
+
+  .upg-card p {
+    margin: 2px 0 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .upg-btn {
+    background: linear-gradient(90deg, #ffbe3b, #ff4d6d);
+    color: #07101d;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .upg-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  button.primary-btn {
+    background: linear-gradient(90deg, #1d9bf0, #2ee59d);
+    color: #04101c;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .status-line {
+    font-size: 11px;
+    color: var(--emerald);
+    margin-top: 6px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div class="hud">
+  <div class="top-bar">
+    <div class="card stats-group">
+      <div class="stat">
+        <span class="stat-label">Mod</span>
+        <span class="stat-val c-cyan" id="hudMode">TAKIM</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Dalga</span>
+        <span class="stat-val c-rose" id="hudWave">1</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Altın</span>
+        <span class="stat-val c-amber" id="hudGold">120</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Skor</span>
+        <span class="stat-val c-emerald" id="hudScore">0</span>
+      </div>
+    </div>
+
+    <div class="card bars-wrap">
+      <div class="bar-row">
+        <span class="bar-name">CAN</span>
+        <div class="bar-track"><div class="bar-fill hp" id="barHp"></div></div>
+        <span class="bar-num c-emerald" id="txtHp">110</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-name">TÜY EN</span>
+        <div class="bar-track"><div class="bar-fill feather" id="barFeather"></div></div>
+        <span class="bar-num c-violet" id="txtFeather">100</span>
+      </div>
+    </div>
+
+    <div class="top-right-controls">
+      <button class="icon-btn upgrade-highlight" id="btnOpenUpgrade">⬆ Yükseltme</button>
+      <button class="icon-btn" id="btnOpenLobby">🪶 Kuş & Mod</button>
+      <button class="icon-btn" id="btnSound">🔊</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Touch Controls -->
+<div class="mobile-controls" id="mobileControls">
+  <div class="joystick-zone" id="joystickZone">
+    <div class="joystick-knob" id="joystickKnob"></div>
+  </div>
+
+  <div class="mobile-action-pad">
+    <div class="skill-row">
+      <button class="touch-btn skill" id="touchQ">
+        <span>SÜZÜL</span>
+        <span class="sk-sub" id="subQ">Q</span>
+      </button>
+      <button class="touch-btn skill" id="touchE">
+        <span>FIRTINA</span>
+        <span class="sk-sub" id="subE">E</span>
+      </button>
+      <button class="touch-btn skill" id="touchF">
+        <span>ZIRH</span>
+        <span class="sk-sub" id="subF">F</span>
+      </button>
+    </div>
+    <button class="touch-btn fire-btn" id="touchFire">ATEŞ ET</button>
+  </div>
+</div>
+
+<div class="banner-msg" id="bannerMsg">MOBİL ARENA HAZIR</div>
+
+<!-- Lobby / Mode / Customization Modal -->
+<div class="overlay open" id="lobbyOverlay">
+  <div class="modal">
+    <h1>AVIAN ARENA // MOBİL SAVAŞ</h1>
+    <p class="subtitle">
+      Mobil dokunmatik tuşlarla uç ve savaş! Kuşunun ismini ve görünümünü ayarla; iki oyun modundan birini seç:
+      <strong>1) Takım Savaşı</strong> (Takım arkadaşınla giderek zorlaşan kuş dalgalarına karşı savaş + yükseltme) veya
+      <strong>2) Arkadaşa Karşı VS</strong> (Arkadaşına karşı birebir düello + yükseltme).
+    </p>
+
+    <div class="section-box">
+      <div class="section-title">1. Kuş Özelleştirme (İsim Üstte Görünür)</div>
+      <div class="custom-layout">
+        <div class="preview-box">
+          <canvas id="previewCanvas" width="145" height="125"></canvas>
+          <span style="font-size:10px; color:var(--muted);">Canlı Kuş</span>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="inpBirdName">Kuş İsmi</label>
+            <input type="text" id="inpBirdName" maxlength="16" value="Poyraz" />
+          </div>
+          <div class="field">
+            <label for="selSpecies">Kuş Türü</label>
+            <select id="selSpecies">
+              <option value="falcon">Şahin (Çevik)</option>
+              <option value="owl">Baykuş (Ağır Darbe)</option>
+              <option value="phoenix">Anka (Dengeli)</option>
+              <option value="crow">Kuzgun (Hızlı)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Ana Tüy Rengi</label>
+            <div class="swatch-row" id="primarySwatches"></div>
+          </div>
+          <div class="field">
+            <label>İkincil Tüy Rengi</label>
+            <div class="swatch-row" id="accentSwatches"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">2. İki Oyun Modu & Oda</div>
+      <div class="form-row">
+        <div class="field">
+          <label for="selGameMode">Oyun Modu Seç</label>
+          <select id="selGameMode">
+            <option value="team_waves">1. Takım Savaşı (Takım Arkadaşı + Zorlaşan Dalgalar + Yükseltme)</option>
+            <option value="friend_vs">2. Arkadaşa Karşı VS (Arkadaşla Düello + Yükseltme)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inpRoomCode">Oda Kodu (Arkadaşınla Aynı Kodu Yaz)</label>
+          <input type="text" id="inpRoomCode" maxlength="16" value="KUS-MOBIL-1" />
+        </div>
+      </div>
+      <div class="status-line" id="roomStatusText">● Oda Hazır: KUS-MOBIL-1 • Aynı cihazdaki sekmeler eşleşir; tekse takım/VS botu destekler.</div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button class="primary-btn" id="btnStartGame">SAVAŞA BAŞLA</button>
+    </div>
+  </div>
+</div>
+
+<!-- Upgrade Modal (Available in BOTH modes) -->
+<div class="overlay" id="upgradeOverlay">
+  <div class="modal" style="max-width:620px;">
+    <h2 class="c-amber">KUŞ YÜKSELTME MERKEZİ</h2>
+    <p class="subtitle">
+      Savaşta kazandığın <strong>Altın</strong> ile kuşunu güçlendir! Altın: <strong class="c-amber" id="upgGoldVal">120</strong>
+    </p>
+    <div class="upgrade-grid">
+      <div class="upg-card">
+        <div>
+          <h4>Gaga & Tüy Hasarı (<span id="lvlDmg">Sv.1</span>)</h4>
+          <p>Atış hasarını +7 artırır.</p>
+        </div>
+        <button class="upg-btn" id="buyDmg">Yükselt • 60 Altın</button>
+      </div>
+      <div class="upg-card">
+        <div>
+          <h4>Kanat Hızı (<span id="lvlSpd">Sv.1</span>)</h4>
+          <p>Uçuş hızını ve çevikliği artırır.</p>
+        </div>
+        <button class="upg-btn" id="buySpd">Yükselt • 55 Altın</button>
+      </div>
+      <div class="upg-card">
+        <div>
+          <h4>Maks. Can & Şifa (<span id="lvlHp">Sv.1</span>)</h4>
+          <p>Maksimum canı +25 artırır ve +35 can verir.</p>
+        </div>
+        <button class="upg-btn" id="buyHp">Yükselt • 60 Altın</button>
+      </div>
+      <div class="upg-card">
+        <div>
+          <h4>Tüy Enerjisi (<span id="lvlFth">Sv.1</span>)</h4>
+          <p>Yetenek enerjisini +25 artırır ve yeniler.</p>
+        </div>
+        <button class="upg-btn" id="buyFth">Yükselt • 50 Altın</button>
+      </div>
+    </div>
+    <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+      <button class="primary-btn" id="btnCloseUpgrade">SAVAŞA DÖN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const previewCanvas = document.getElementById("previewCanvas");
+  const pctx = previewCanvas.getContext("2d");
+
+  const ui = {
+    mode: document.getElementById("hudMode"),
+    wave: document.getElementById("hudWave"),
+    gold: document.getElementById("hudGold"),
+    score: document.getElementById("hudScore"),
+    barHp: document.getElementById("barHp"),
+    barFeather: document.getElementById("barFeather"),
+    txtHp: document.getElementById("txtHp"),
+    txtFeather: document.getElementById("txtFeather"),
+    banner: document.getElementById("bannerMsg"),
+    lobbyOverlay: document.getElementById("lobbyOverlay"),
+    upgradeOverlay: document.getElementById("upgradeOverlay"),
+    inpBirdName: document.getElementById("inpBirdName"),
+    selSpecies: document.getElementById("selSpecies"),
+    selGameMode: document.getElementById("selGameMode"),
+    inpRoomCode: document.getElementById("inpRoomCode"),
+    primarySwatches: document.getElementById("primarySwatches"),
+    accentSwatches: document.getElementById("accentSwatches"),
+    roomStatusText: document.getElementById("roomStatusText"),
+    upgGoldVal: document.getElementById("upgGoldVal"),
+    lvlDmg: document.getElementById("lvlDmg"),
+    lvlSpd: document.getElementById("lvlSpd"),
+    lvlHp: document.getElementById("lvlHp"),
+    lvlFth: document.getElementById("lvlFth"),
+    buyDmg: document.getElementById("buyDmg"),
+    buySpd: document.getElementById("buySpd"),
+    buyHp: document.getElementById("buyHp"),
+    buyFth: document.getElementById("buyFth"),
+    btnOpenUpgrade: document.getElementById("btnOpenUpgrade"),
+    btnCloseUpgrade: document.getElementById("btnCloseUpgrade"),
+    btnOpenLobby: document.getElementById("btnOpenLobby"),
+    btnStartGame: document.getElementById("btnStartGame"),
+    btnSound: document.getElementById("btnSound"),
+    joystickZone: document.getElementById("joystickZone"),
+    joystickKnob: document.getElementById("joystickKnob"),
+    touchFire: document.getElementById("touchFire"),
+    touchQ: document.getElementById("touchQ"),
+    touchE: document.getElementById("touchE"),
+    touchF: document.getElementById("touchF"),
+    subQ: document.getElementById("subQ"),
+    subE: document.getElementById("subE"),
+    subF: document.getElementById("subF")
+  };
+
+  const ARENA_RADIUS = 1400;
+  const CLIENT_ID = "mob_" + Math.random().toString(36).slice(2, 9);
+  const PRIMARY_COLORS = ["#48d1ff", "#2ee59d", "#ffbe3b", "#ff4d6d", "#b17bff", "#f8fafc"];
+  const ACCENT_COLORS = ["#ffbe3b", "#48d1ff", "#ff4d6d", "#2ee59d", "#d18aff", "#fb7185"];
+
+  const SPECIES = {
+    falcon: { label: "Şahin", hp: 110, spd: 390, dmg: 20, scale: 1.0 },
+    owl: { label: "Baykuş", hp: 145, spd: 335, dmg: 29, scale: 1.12 },
+    phoenix: { label: "Anka", hp: 120, spd: 375, dmg: 23, scale: 1.05 },
+    crow: { label: "Kuzgun", hp: 100, spd: 415, dmg: 18, scale: 0.96 }
+  };
+
+  const cfg = {
+    name: "Poyraz",
+    species: "falcon",
+    primaryColor: "#48d1ff",
+    accentColor: "#ffbe3b",
+    mode: "team_waves", // "team_waves" or "friend_vs"
+    roomCode: "KUS-MOBIL-1"
+  };
+
+  const upgrades = {
+    dmg: { lv: 1, cost: 60 },
+    spd: { lv: 1, cost: 55 },
+    hp: { lv: 1, cost: 60 },
+    fth: { lv: 1, cost: 50 }
+  };
+
+  let soundOn = true;
+  let audioCtx = null;
+
+  function playTone(f0, f1, dur, type = "triangle", vol = 0.05) {
+    if (!soundOn) return;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f0, now);
+    if (f1) osc.frequency.exponentialRampToValueAtTime(Math.max(30, f1), now + dur);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  ui.btnSound.addEventListener("click", () => {
+    soundOn = !soundOn;
+    ui.btnSound.textContent = soundOn ? "🔊" : "🔇";
+  });
+
+  // Swatches
+  function renderSwatches(el, list, key) {
+    el.innerHTML = "";
+    for (const c of list) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + (cfg[key] === c ? " active" : "");
+      b.style.background = c;
+      b.addEventListener("click", () => {
+        cfg[key] = c;
+        for (const child of el.children) child.classList.remove("active");
+        b.classList.add("active");
+        drawPreview();
+        sendState(true);
+      });
+      el.appendChild(b);
+    }
+  }
+  renderSwatches(ui.primarySwatches, PRIMARY_COLORS, "primaryColor");
+  renderSwatches(ui.accentSwatches, ACCENT_COLORS, "accentColor");
+
+  // BroadcastChannel for online/cross-tab play
+  let bc = null;
+  const peers = new Map();
+  let lastSend = 0;
+
+  function connectRoom() {
+    if (bc) {
+      bc.close();
+      bc = null;
+    }
+    peers.clear();
+    const code = (ui.inpRoomCode.value || "KUS-MOBIL-1").trim().toUpperCase().slice(0, 16) || "KUS-MOBIL-1";
+    cfg.roomCode = code;
+    ui.inpRoomCode.value = code;
+
+    if (typeof BroadcastChannel !== "undefined") {
+      bc = new BroadcastChannel("avian_mobile_room_" + code);
+      bc.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.senderId === CLIENT_ID) return;
+        if (msg.type === "STATE") {
+          peers.set(msg.senderId, { ...msg.payload, lastSeen: performance.now() });
+          refreshRoomStatus();
+        } else if (msg.type === "SHOT") {
+          projectiles.push({
+            x: msg.x, y: msg.y, vx: msg.vx, vy: msg.vy,
+            radius: 5, damage: msg.damage, life: 1.4,
+            color: msg.color, fromPeer: true, peerId: msg.senderId
+          });
+        } else if (msg.type === "HIT") {
+          if (msg.targetId === CLIENT_ID) {
+            hurtPlayer(msg.damage);
+          }
+        }
+      };
+    }
+    refreshRoomStatus();
+    sendState(true);
+  }
+
+  function refreshRoomStatus() {
+    const now = performance.now();
+    for (const [id, p] of peers.entries()) {
+      if (now - p.lastSeen > 4000) peers.delete(id);
+    }
+    if (peers.size > 0) {
+      const names = Array.from(peers.values()).map((p) => p.name).join(", ");
+      ui.roomStatusText.textContent = `● Oda [${cfg.roomCode}] Bağlı Arkadaş: ${names}`;
+    } else {
+      ui.roomStatusText.textContent =
+        cfg.mode === "team_waves"
+          ? `● Oda [${cfg.roomCode}] Hazır • Teksen müttefik kuş botu + dalgalar aktif`
+          : `● Oda [${cfg.roomCode}] Hazır • Başka sekme bağlanmazsa VS rakip kuş aktif`;
+    }
+  }
+
+  function sendState(force = false) {
+    if (!bc) return;
+    const now = performance.now();
+    if (!force && now - lastSend < 70) return;
+    lastSend = now;
+    bc.postMessage({
+      type: "STATE",
+      senderId: CLIENT_ID,
+      payload: {
+        id: CLIENT_ID,
+        name: cfg.name,
+        species: cfg.species,
+        primaryColor: cfg.primaryColor,
+        accentColor: cfg.accentColor,
+        mode: cfg.mode,
+        x: player.x,
+        y: player.y,
+        angle: player.angle,
+        hp: player.hp,
+        maxHp: player.maxHp,
+        shield: player.shield > 0
+      }
+    });
+  }
+
+  // Viewport
+  let vw = window.innerWidth;
+  let vh = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(vw * dpr);
+    canvas.height = Math.floor(vh * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // Game state
+  let running = false;
+  let simTime = 0;
+  let wave = 1;
+  let waveClearTimer = 0;
+  let gold = 120;
+  let score = 0;
+  let bannerTimer = 0;
+
+  const player = {
+    x: 0, y: 0, vx: 0, vy: 0,
+    radius: 18, angle: -Math.PI / 2,
+    hp: 110, maxHp: 110,
+    feather: 100, maxFeather: 100,
+    speed: 390, dmg: 20,
+    fireCd: 0, shield: 0, invuln: 0,
+    wing: 0,
+    cd: { Q: 0, E: 0, F: 0 },
+    maxCd: { Q: 1.5, E: 3.6, F: 6.0 },
+    cost: { Q: 18, E: 30, F: 35 }
+  };
+
+  let allyBot = null;     // Used in team_waves when no remote peer joins
+  let vsBot = null;       // Used in friend_vs when no remote peer joins
+  let enemyBirds = [];  // Wave enemies in team_waves
+  let projectiles = [];
+  let particles = [];
+  let floating = [];
+
+  const cam = { x: 0, y: 0 };
+
+  function showBanner(msg, dur = 1.8) {
+    ui.banner.textContent = msg;
+    ui.banner.classList.add("show");
+    bannerTimer = dur;
+  }
+
+  function addFloat(x, y, text, color = "#48d1ff") {
+    floating.push({ x, y, vy: -32, text, color, life: 0.85, maxLife: 0.85 });
+  }
+
+  function drawBird(targetCtx, opts) {
+    const {
+      x, y, angle, radius = 18, wing = 0,
+      primary = "#48d1ff", accent = "#ffbe3b",
+      name = "Kuş", isSelf = false, isAlly = false,
+      shield = false, hp = 100, maxHp = 100
+    } = opts;
+
+    targetCtx.save();
+    targetCtx.translate(x, y);
+
+    if (shield) {
+      targetCtx.strokeStyle = "#2ee59d";
+      targetCtx.lineWidth = 2.4;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, radius + 8, 0, Math.PI * 2);
+      targetCtx.stroke();
+    }
+
+    targetCtx.save();
+    targetCtx.rotate(angle);
+    const flap = Math.sin(wing) * 0.55;
+
+    // Tail
+    targetCtx.fillStyle = accent;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-radius * 0.75, 0);
+    targetCtx.lineTo(-radius * 1.4, -radius * 0.42);
+    targetCtx.lineTo(-radius * 1.2, 0);
+    targetCtx.lineTo(-radius * 1.4, radius * 0.42);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    // Wings
+    targetCtx.fillStyle = primary;
+    targetCtx.strokeStyle = "#060c18";
+    targetCtx.lineWidth = 1.5;
+
+    targetCtx.save();
+    targetCtx.translate(-radius * 0.05, -radius * 0.45);
+    targetCtx.rotate(-0.35 - flap);
+    targetCtx.beginPath();
+    targetCtx.moveTo(radius * 0.4, 0);
+    targetCtx.quadraticCurveTo(-radius * 0.3, -radius * 1.3, -radius * 0.9, -radius * 0.25);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    targetCtx.save();
+    targetCtx.translate(-radius * 0.05, radius * 0.45);
+    targetCtx.rotate(0.35 + flap);
+    targetCtx.beginPath();
+    targetCtx.moveTo(radius * 0.4, 0);
+    targetCtx.quadraticCurveTo(-radius * 0.3, radius * 1.3, -radius * 0.9, radius * 0.25);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    // Body
+    targetCtx.fillStyle = primary;
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, 0, radius, radius * 0.75, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Beak
+    targetCtx.fillStyle = "#ffbe3b";
+    targetCtx.beginPath();
+    targetCtx.moveTo(radius * 0.95, -radius * 0.24);
+    targetCtx.lineTo(radius * 1.5, 0);
+    targetCtx.lineTo(radius * 0.95, radius * 0.24);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    // Eye
+    targetCtx.fillStyle = "#070c16";
+    targetCtx.beginPath();
+    targetCtx.arc(radius * 0.55, -radius * 0.3, 1.8, 0, Math.PI * 2);
+    targetCtx.arc(radius * 0.55, radius * 0.3, 1.8, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.restore();
+
+    // Name tag above bird
+    const tag = (name || "Kuş").trim().slice(0, 16);
+    targetCtx.font = "800 11px Inter, system-ui, sans-serif";
+    targetCtx.textAlign = "center";
+    const w = targetCtx.measureText(tag).width + 12;
+    const py = -radius - 24;
+    targetCtx.fillStyle = "rgba(6, 12, 24, 0.85)";
+    targetCtx.strokeStyle = isSelf ? "#48d1ff" : isAlly ? "#2ee59d" : "#ff4d6d";
+    targetCtx.lineWidth = 1.2;
+    targetCtx.beginPath();
+    targetCtx.roundRect(-w * 0.5, py - 8, w, 16, 5);
+    targetCtx.fill();
+    targetCtx.stroke();
+
+    targetCtx.fillStyle = isSelf ? "#48d1ff" : isAlly ? "#2ee59d" : "#ffbe3b";
+    targetCtx.fillText(tag, 0, py + 4);
+
+    // HP bar
+    const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
+    targetCtx.fillStyle = "rgba(0,0,0,0.65)";
+    targetCtx.fillRect(-19, py + 10, 38, 3.5);
+    targetCtx.fillStyle = isSelf || isAlly ? "#2ee59d" : "#ff4d6d";
+    targetCtx.fillRect(-19, py + 10, 38 * ratio, 3.5);
+
+    targetCtx.restore();
+  }
+
+  function drawPreview() {
+    pctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+    const sp = SPECIES[cfg.species] || SPECIES.falcon;
+    drawBird(pctx, {
+      x: previewCanvas.width * 0.5,
+      y: previewCanvas.height * 0.58,
+      angle: -0.2,
+      radius: 17 * sp.scale,
+      wing: performance.now() * 0.008,
+      primary: cfg.primaryColor,
+      accent: cfg.accentColor,
+      name: cfg.name,
+      isSelf: true,
+      hp: 100,
+      maxHp: 100
+    });
+  }
+
+  function applySpeciesAndUpgrades(fullHeal = false) {
+    const sp = SPECIES[cfg.species] || SPECIES.falcon;
+    player.maxHp = sp.hp + (upgrades.hp.lv - 1) * 25;
+    player.maxFeather = 100 + (upgrades.fth.lv - 1) * 25;
+    player.speed = sp.spd + (upgrades.spd.lv - 1) * 28;
+    player.dmg = sp.dmg + (upgrades.dmg.lv - 1) * 7;
+    player.radius = Math.round(18 * sp.scale);
+    if (fullHeal) {
+      player.hp = player.maxHp;
+      player.feather = player.maxFeather;
+    } else {
+      player.hp = Math.min(player.maxHp, player.hp);
+      player.feather = Math.min(player.maxFeather, player.feather);
+    }
+  }
+
+  function syncUpgradeUI() {
+    ui.upgGoldVal.textContent = String(gold);
+    ui.lvlDmg.textContent = `Sv.${upgrades.dmg.lv}`;
+    ui.lvlSpd.textContent = `Sv.${upgrades.spd.lv}`;
+    ui.lvlHp.textContent = `Sv.${upgrades.hp.lv}`;
+    ui.lvlFth.textContent = `Sv.${upgrades.fth.lv}`;
+
+    ui.buyDmg.textContent = `Yükselt • ${upgrades.dmg.cost} Altın`;
+    ui.buySpd.textContent = `Yükselt • ${upgrades.spd.cost} Altın`;
+    ui.buyHp.textContent = `Yükselt • ${upgrades.hp.cost} Altın`;
+    ui.buyFth.textContent = `Yükselt • ${upgrades.fth.cost} Altın`;
+
+    ui.buyDmg.disabled = gold < upgrades.dmg.cost;
+    ui.buySpd.disabled = gold < upgrades.spd.cost;
+    ui.buyHp.disabled = gold < upgrades.hp.cost;
+    ui.buyFth.disabled = gold < upgrades.fth.cost;
+  }
+
+  ui.buyDmg.addEventListener("click", () => {
+    if (gold < upgrades.dmg.cost) return;
+    gold -= upgrades.dmg.cost;
+    upgrades.dmg.lv += 1;
+    upgrades.dmg.cost = Math.round(upgrades.dmg.cost * 1.4);
+    applySpeciesAndUpgrades(false);
+    syncUpgradeUI();
+    playTone(520, 880, 0.14, "triangle", 0.06);
+  });
+
+  ui.buySpd.addEventListener("click", () => {
+    if (gold < upgrades.spd.cost) return;
+    gold -= upgrades.spd.cost;
+    upgrades.spd.lv += 1;
+    upgrades.spd.cost = Math.round(upgrades.spd.cost * 1.4);
+    applySpeciesAndUpgrades(false);
+    syncUpgradeUI();
+    playTone(520, 880, 0.14, "triangle", 0.06);
+  });
+
+  ui.buyHp.addEventListener("click", () => {
+    if (gold < upgrades.hp.cost) return;
+    gold -= upgrades.hp.cost;
+    upgrades.hp.lv += 1;
+    upgrades.hp.cost = Math.round(upgrades.hp.cost * 1.4);
+    applySpeciesAndUpgrades(false);
+    player.hp = Math.min(player.maxHp, player.hp + 35);
+    syncUpgradeUI();
+    playTone(520, 880, 0.14, "triangle", 0.06);
+  });
+
+  ui.buyFth.addEventListener("click", () => {
+    if (gold < upgrades.fth.cost) return;
+    gold -= upgrades.fth.cost;
+    upgrades.fth.lv += 1;
+    upgrades.fth.cost = Math.round(upgrades.fth.cost * 1.4);
+    applySpeciesAndUpgrades(false);
+    player.feather = player.maxFeather;
+    syncUpgradeUI();
+    playTone(520, 880, 0.14, "triangle", 0.06);
+  });
+
+  function spawnWaveEnemies(w) {
+    enemyBirds = [];
+    const count = 3 + w * 2;
+    const hpScale = 1 + (w - 1) * 0.28;
+    const spdScale = Math.min(1.55, 1 + (w - 1) * 0.07);
+    const dmgScale = 1 + (w - 1) * 0.18;
+
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+      const dist = 480 + Math.random() * 340;
+      enemyBirds.push({
+        name: `Akıncı #${i + 1}`,
+        primary: "#ff4d6d",
+        accent: "#ffbe3b",
+        x: Math.cos(ang) * dist,
+        y: Math.sin(ang) * dist,
+        vx: 0, vy: 0,
+        radius: 17,
+        angle: ang + Math.PI,
+        hp: Math.round(75 * hpScale),
+        maxHp: Math.round(75 * hpScale),
+        speed: 235 * spdScale,
+        dmg: Math.round(11 * dmgScale),
+        fireTimer: 1.1 + Math.random() * 1.0,
+        wing: Math.random() * 6
+      });
+    }
+    showBanner(`DALGA ${w} BAŞLADI!`, 1.8);
+  }
+
+  function setupModeEntities() {
+    enemyBirds = [];
+    allyBot = null;
+    vsBot = null;
+    projectiles = [];
+    particles = [];
+    floating = [];
+
+    if (cfg.mode === "team_waves") {
+      wave = 1;
+      waveClearTimer = 0;
+      allyBot = {
+        name: "Müttefik Kuş",
+        primary: "#2ee59d",
+        accent: "#48d1ff",
+        x: player.x - 80,
+        y: player.y + 50,
+        vx: 0, vy: 0,
+        radius: 17,
+        angle: 0,
+        hp: 130,
+        maxHp: 130,
+        fireTimer: 0.7,
+        wing: 0
+      };
+      spawnWaveEnemies(wave);
+    } else {
+      // friend_vs: if no remote player joins, spawn a rival bird to duel & earn gold for upgrades
+      vsBot = {
+        name: "Rakip Arkadaş",
+        primary: "#ff4d6d",
+        accent: "#ffbe3b",
+        x: 340,
+        y: 0,
+        vx: 0, vy: 0,
+        radius: 18,
+        angle: Math.PI,
+        hp: 120,
+        maxHp: 120,
+        fireTimer: 0.9,
+        strafe: 1,
+        wing: 0
+      };
+      showBanner("ARKADAŞA KARŞI VS MODU!", 1.8);
+    }
+  }
+
+  function startMatch() {
+    cfg.name = (ui.inpBirdName.value || "Poyraz").trim().slice(0, 16) || "Poyraz";
+    ui.inpBirdName.value = cfg.name;
+    cfg.species = SPECIES[ui.selSpecies.value] ? ui.selSpecies.value : "falcon";
+    cfg.mode = ui.selGameMode.value === "friend_vs" ? "friend_vs" : "team_waves";
+
+    upgrades.dmg = { lv: 1, cost: 60 };
+    upgrades.spd = { lv: 1, cost: 55 };
+    upgrades.hp = { lv: 1, cost: 60 };
+    upgrades.fth = { lv: 1, cost: 50 };
+    gold = 120;
+    score = 0;
+
+    player.x = 0;
+    player.y = 0;
+    player.vx = 0;
+    player.vy = 0;
+    player.shield = 0;
+    player.invuln = 0.6;
+    player.cd = { Q: 0, E: 0, F: 0 };
+    applySpeciesAndUpgrades(true);
+
+    cam.x = player.x;
+    cam.y = player.y;
+
+    connectRoom();
+    setupModeEntities();
+    running = true;
+    ui.lobbyOverlay.classList.remove("open");
+    ui.upgradeOverlay.classList.remove("open");
+    sendState(true);
+  }
+
+  function shootPlayer() {
+    if (player.fireCd > 0 || !running) return;
+    player.fireCd = 0.16;
+    const spd = 700;
+    const vx = Math.cos(player.angle) * spd;
+    const vy = Math.sin(player.angle) * spd;
+    const x = player.x + Math.cos(player.angle) * (player.radius + 8);
+    const y = player.y + Math.sin(player.angle) * (player.radius + 8);
+
+    projectiles.push({
+      x, y, vx, vy,
+      radius: 5,
+      damage: player.dmg,
+      life: 1.3,
+      color: cfg.accentColor,
+      fromPlayer: true
+    });
+
+    if (bc) {
+      bc.postMessage({
+        type: "SHOT",
+        senderId: CLIENT_ID,
+        x, y, vx, vy,
+        damage: player.dmg,
+        color: cfg.accentColor
+      });
+    }
+    playTone(760, 340, 0.07, "triangle", 0.045);
+  }
+
+  function useSkill(key) {
+    if (!running || player.cd[key] > 0) return;
+    const cost = player.cost[key];
+    if (player.feather < cost) {
+      addFloat(player.x, player.y - 24, "TÜY EN AZ", "#ff4d6d");
+      return;
+    }
+    player.feather -= cost;
+    player.cd[key] = player.maxCd[key];
+
+    if (key === "Q") {
+      // Wing dash
+      player.vx = Math.cos(player.angle) * 780;
+      player.vy = Math.sin(player.angle) * 780;
+      player.invuln = Math.max(player.invuln, 0.35);
+      addFloat(player.x, player.y - 26, "SÜZÜLÜŞ!", "#48d1ff");
+      playTone(240, 720, 0.14, "sine", 0.06);
+    } else if (key === "E") {
+      // Feather storm
+      const n = 10;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const vx = Math.cos(a) * 580;
+        const vy = Math.sin(a) * 580;
+        projectiles.push({
+          x: player.x + Math.cos(a) * 16,
+          y: player.y + Math.sin(a) * 16,
+          vx, vy,
+          radius: 5,
+          damage: Math.round(player.dmg * 1.15),
+          life: 1.2,
+          color: cfg.accentColor,
+          fromPlayer: true
+        });
+      }
+      addFloat(player.x, player.y - 26, "TÜY FIRTINASI!", "#ffbe3b");
+      playTone(880, 260, 0.2, "sawtooth", 0.05);
+    } else if (key === "F") {
+      // Feather shield
+      player.shield = 4.0;
+      player.hp = Math.min(player.maxHp, player.hp + 15);
+      addFloat(player.x, player.y - 26, "ZIRH AKTİF!", "#2ee59d");
+      playTone(440, 880, 0.2, "sine", 0.06);
+    }
+  }
+
+  function hurtPlayer(dmg) {
+    if (player.invuln > 0) return;
+    const finalDmg = player.shield > 0 ? dmg * 0.45 : dmg;
+    player.hp = Math.max(0, player.hp - finalDmg);
+    player.invuln = 0.25;
+    playTone(210, 85, 0.07, "square", 0.035);
+    if (player.hp <= 0) {
+      // Respawn at arena center so mobile match continues smoothly
+      player.hp = player.maxHp;
+      player.x = 0;
+      player.y = 0;
+      player.vx = 0;
+      player.vy = 0;
+      player.invuln = 1.2;
+      showBanner("YENİDEN DOĞDUN!", 1.5);
+    }
+  }
+
+  // Mobile Virtual Joystick + Action Buttons
+  const joy = { active: false, id: null, dx: 0, dy: 0, firing: false };
+  const MAX_JOY = 42;
+
+  function updateKnob(clientX, clientY) {
+    const rect = ui.joystickZone.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > MAX_JOY) {
+      dx = (dx / dist) * MAX_JOY;
+      dy = (dy / dist) * MAX_JOY;
+    }
+    ui.joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joy.dx = dist > 5 ? dx / MAX_JOY : 0;
+    joy.dy = dist > 5 ? dy / MAX_JOY : 0;
+  }
+
+  function resetKnob() {
+    joy.active = false;
+    joy.id = null;
+    joy.dx = 0;
+    joy.dy = 0;
+    ui.joystickKnob.style.transform = "translate(0px, 0px)";
+  }
+
+  ui.joystickZone.addEventListener("pointerdown", (e) => {
+    joy.active = true;
+    joy.id = e.pointerId;
+    ui.joystickZone.setPointerCapture(e.pointerId);
+    updateKnob(e.clientX, e.clientY);
+  });
+
+  ui.joystickZone.addEventListener("pointermove", (e) => {
+    if (joy.active && e.pointerId === joy.id) {
+      updateKnob(e.clientX, e.clientY);
+    }
+  });
+
+  ui.joystickZone.addEventListener("pointerup", (e) => {
+    if (e.pointerId === joy.id) resetKnob();
+  });
+  ui.joystickZone.addEventListener("pointercancel", resetKnob);
+
+  ui.touchFire.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    joy.firing = true;
+    shootPlayer();
+  });
+  ui.touchFire.addEventListener("pointerup", () => { joy.firing = false; });
+  ui.touchFire.addEventListener("pointercancel", () => { joy.firing = false; });
+
+  ui.touchQ.addEventListener("pointerdown", (e) => { e.preventDefault(); useSkill("Q"); });
+  ui.touchE.addEventListener("pointerdown", (e) => { e.preventDefault(); useSkill("E"); });
+  ui.touchF.addEventListener("pointerdown", (e) => { e.preventDefault(); useSkill("F"); });
+
+  function update(dt) {
+    simTime += dt;
+    refreshRoomStatus();
+
+    if (bannerTimer > 0) {
+      bannerTimer -= dt;
+      if (bannerTimer <= 0) ui.banner.classList.remove("show");
+    }
+
+    for (const k of ["Q", "E", "F"]) {
+      if (player.cd[k] > 0) player.cd[k] = Math.max(0, player.cd[k] - dt);
+    }
+    if (player.fireCd > 0) player.fireCd = Math.max(0, player.fireCd - dt);
+    if (player.shield > 0) player.shield = Math.max(0, player.shield - dt);
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+    player.feather = Math.min(player.maxFeather, player.feather + dt * 13);
+
+    // Move via mobile joystick
+    const mag = Math.hypot(joy.dx, joy.dy);
+    if (mag > 0.05) {
+      player.vx += joy.dx * player.speed * 3.8 * dt;
+      player.vy += joy.dy * player.speed * 3.8 * dt;
+      player.angle = Math.atan2(joy.dy, joy.dx);
+      player.wing += dt * 18;
+    } else {
+      player.wing += dt * 7;
+    }
+
+    player.vx *= Math.exp(-3.2 * dt);
+    player.vy *= Math.exp(-3.2 * dt);
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    const r = Math.hypot(player.x, player.y);
+    if (r > ARENA_RADIUS - player.radius) {
+      player.x = (player.x / r) * (ARENA_RADIUS - player.radius);
+      player.y = (player.y / r) * (ARENA_RADIUS - player.radius);
+    }
+
+    if (joy.firing) shootPlayer();
+
+    cam.x += (player.x - cam.x) * (1 - Math.exp(-8 * dt));
+    cam.y += (player.y - cam.y) * (1 - Math.exp(-8 * dt));
+
+    // Mode 1: Team vs Waves
+    if (cfg.mode === "team_waves") {
+      if (allyBot && allyBot.hp > 0) {
+        allyBot.wing += dt * 14;
+        const target = enemyBirds[0];
+        if (target) {
+          const dx = target.x - allyBot.x;
+          const dy = target.y - allyBot.y;
+          const d = Math.max(1, Math.hypot(dx, dy));
+          allyBot.angle = Math.atan2(dy, dx);
+          if (d > 220) {
+            allyBot.x += (dx / d) * 260 * dt;
+            allyBot.y += (dy / d) * 260 * dt;
+          }
+          allyBot.fireTimer -= dt;
+          if (allyBot.fireTimer <= 0) {
+            allyBot.fireTimer = 0.85;
+            projectiles.push({
+              x: allyBot.x + (dx / d) * 20,
+              y: allyBot.y + (dy / d) * 20,
+              vx: (dx / d) * 560,
+              vy: (dy / d) * 560,
+              radius: 4.5,
+              damage: 16,
+              life: 1.3,
+              color: "#2ee59d",
+              fromAlly: true
+            });
+          }
+        }
+      }
+
+      for (let i = enemyBirds.length - 1; i >= 0; i--) {
+        const eb = enemyBirds[i];
+        eb.wing += dt * 13;
+        const dx = player.x - eb.x;
+        const dy = player.y - eb.y;
+        const d = Math.max(1, Math.hypot(dx, dy));
+        eb.angle = Math.atan2(dy, dx);
+        eb.x += (dx / d) * eb.speed * dt;
+        eb.y += (dy / d) * eb.speed * dt;
+
+        eb.fireTimer -= dt;
+        if (eb.fireTimer <= 0 && d < 680) {
+          eb.fireTimer = Math.max(0.65, 1.45 - wave * 0.08);
+          projectiles.push({
+            x: eb.x + (dx / d) * 18,
+            y: eb.y + (dy / d) * 18,
+            vx: (dx / d) * 420,
+            vy: (dy / d) * 420,
+            radius: 5,
+            damage: eb.dmg,
+            life: 1.7,
+            color: "#ff4d6d",
+            fromEnemy: true
+          });
+        }
+      }
+
+      if (enemyBirds.length === 0) {
+        waveClearTimer += dt;
+        if (waveClearTimer >= 1.2) {
+          waveClearTimer = 0;
+          wave += 1;
+          gold += 45;
+          addFloat(player.x, player.y - 32, "+45 ALTIN DALGA ÖDÜLÜ!", "#ffbe3b");
+          spawnWaveEnemies(wave);
+        }
+      }
+    } else if (cfg.mode === "friend_vs" && peers.size === 0 && vsBot) {
+      // Mode 2: Friend VS fallback bot
+      vsBot.wing += dt * 15;
+      const dx = player.x - vsBot.x;
+      const dy = player.y - vsBot.y;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      vsBot.angle = Math.atan2(dy, dx);
+      const px = -dy / d;
+      const py = dx / d;
+      vsBot.x += (px * 190 * vsBot.strafe + (dx / d) * (d > 290 ? 180 : -90)) * dt;
+      vsBot.y += (py * 190 * vsBot.strafe + (dy / d) * (d > 290 ? 180 : -90)) * dt;
+      vsBot.fireTimer -= dt;
+      if (vsBot.fireTimer <= 0) {
+        vsBot.fireTimer = 0.95;
+        projectiles.push({
+          x: vsBot.x + (dx / d) * 20,
+          y: vsBot.y + (dy / d) * 20,
+          vx: (dx / d) * 490,
+          vy: (dy / d) * 490,
+          radius: 5,
+          damage: 14,
+          life: 1.5,
+          color: "#ffbe3b",
+          fromEnemy: true
+        });
+      }
+    }
+
+    // Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+
+      if (p.fromPlayer || p.fromAlly) {
+        let hit = false;
+        for (let j = enemyBirds.length - 1; j >= 0; j--) {
+          const eb = enemyBirds[j];
+          if ((p.x - eb.x) ** 2 + (p.y - eb.y) ** 2 <= (p.radius + eb.radius) ** 2) {
+            eb.hp -= p.damage;
+            hit = true;
+            if (eb.hp <= 0) {
+              enemyBirds.splice(j, 1);
+              gold += 25;
+              score += 120;
+              addFloat(eb.x, eb.y - 16, "+25 ALTIN", "#ffbe3b");
+            }
+            break;
+          }
+        }
+        if (!hit && cfg.mode === "friend_vs" && vsBot) {
+          if ((p.x - vsBot.x) ** 2 + (p.y - vsBot.y) ** 2 <= (p.radius + vsBot.radius) ** 2) {
+            vsBot.hp -= p.damage;
+            hit = true;
+            if (vsBot.hp <= 0) {
+              vsBot.hp = vsBot.maxHp;
+              gold += 50;
+              score += 200;
+              addFloat(vsBot.x, vsBot.y - 18, "DÜELLO KAZANILDI! +50 ALTIN", "#2ee59d");
+            }
+          }
+        }
+        if (!hit && bc && p.fromPlayer) {
+          for (const [pid, pr] of peers.entries()) {
+            if ((p.x - pr.x) ** 2 + (p.y - pr.y) ** 2 <= (p.radius + 20) ** 2) {
+              bc.postMessage({ type: "HIT", senderId: CLIENT_ID, targetId: pid, damage: p.damage });
+              gold += 20;
+              score += 100;
+              hit = true;
+              break;
+            }
+          }
+        }
+        if (hit) projectiles.splice(i, 1);
+      } else if (p.fromEnemy || p.fromPeer) {
+        if ((p.x - player.x) ** 2 + (p.y - player.y) ** 2 <= (p.radius + player.radius) ** 2) {
+          projectiles.splice(i, 1);
+          hurtPlayer(p.damage);
+        }
+      }
+    }
+
+    for (let i = floating.length - 1; i >= 0; i--) {
+      floating[i].y += floating[i].vy * dt;
+      floating[i].life -= dt;
+      if (floating[i].life <= 0) floating.splice(i, 1);
+    }
+
+    sendState(false);
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, vw, vh);
+    const g = ctx.createRadialGradient(vw * 0.5, vh * 0.5, 40, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.8);
+    g.addColorStop(0, "#0e1d3a");
+    g.addColorStop(1, "#040710");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, vw, vh);
+
+    ctx.save();
+    ctx.translate(vw * 0.5 - cam.x, vh * 0.5 - cam.y);
+
+    ctx.strokeStyle = "rgba(72, 209, 255, 0.35)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, ARENA_RADIUS, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (const p of projectiles) {
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const pr of peers.values()) {
+      drawBird(ctx, {
+        x: pr.x, y: pr.y, angle: pr.angle || 0,
+        primary: pr.primaryColor || "#ffbe3b",
+        accent: pr.accentColor || "#48d1ff",
+        name: pr.name || "Arkadaş",
+        isAlly: cfg.mode === "team_waves",
+        shield: Boolean(pr.shield),
+        hp: pr.hp ?? 100,
+        maxHp: pr.maxHp ?? 100
+      });
+    }
+
+    if (allyBot && cfg.mode === "team_waves") {
+      drawBird(ctx, {
+        x: allyBot.x, y: allyBot.y, angle: allyBot.angle, wing: allyBot.wing,
+        primary: allyBot.primary, accent: allyBot.accent,
+        name: allyBot.name, isAlly: true, hp: allyBot.hp, maxHp: allyBot.maxHp
+      });
+    }
+
+    if (vsBot && cfg.mode === "friend_vs" && peers.size === 0) {
+      drawBird(ctx, {
+        x: vsBot.x, y: vsBot.y, angle: vsBot.angle, wing: vsBot.wing,
+        primary: vsBot.primary, accent: vsBot.accent,
+        name: vsBot.name, isAlly: false, hp: vsBot.hp, maxHp: vsBot.maxHp
+      });
+    }
+
+    for (const eb of enemyBirds) {
+      drawBird(ctx, {
+        x: eb.x, y: eb.y, angle: eb.angle, wing: eb.wing,
+        primary: eb.primary, accent: eb.accent,
+        name: eb.name, isAlly: false, hp: eb.hp, maxHp: eb.maxHp
+      });
+    }
+
+    drawBird(ctx, {
+      x: player.x, y: player.y, angle: player.angle, wing: player.wing,
+      radius: player.radius,
+      primary: cfg.primaryColor, accent: cfg.accentColor,
+      name: cfg.name, isSelf: true, shield: player.shield > 0,
+      hp: player.hp, maxHp: player.maxHp
+    });
+
+    for (const f of floating) {
+      ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.font = "800 12px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // Sync HUD & mobile buttons
+    ui.mode.textContent = cfg.mode === "team_waves" ? "TAKIM" : "VS";
+    ui.wave.textContent = cfg.mode === "team_waves" ? String(wave) : "VS";
+    ui.gold.textContent = String(gold);
+    ui.score.textContent = String(score);
+    ui.barHp.style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+    ui.barFeather.style.width = `${Math.max(0, (player.feather / player.maxFeather) * 100)}%`;
+    ui.txtHp.textContent = String(Math.ceil(player.hp));
+    ui.txtFeather.textContent = String(Math.floor(player.feather));
+
+    ui.touchQ.classList.toggle("cd-lock", player.cd.Q > 0);
+    ui.touchE.classList.toggle("cd-lock", player.cd.E > 0);
+    ui.touchF.classList.toggle("cd-lock", player.cd.F > 0);
+    ui.subQ.textContent = player.cd.Q > 0 ? `${player.cd.Q.toFixed(1)}s` : "18E";
+    ui.subE.textContent = player.cd.E > 0 ? `${player.cd.E.toFixed(1)}s` : "30E";
+    ui.subF.textContent = player.cd.F > 0 ? `${player.cd.F.toFixed(1)}s` : "35E";
+  }
+
+  let prev = null;
+  function loop(ts) {
+    if (prev === null) prev = ts;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - prev) / 1000));
+    prev = ts;
+
+    if (running) {
+      update(dt);
+    } else {
+      drawPreview();
+    }
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  ui.btnStartGame.addEventListener("click", startMatch);
+  ui.btnOpenLobby.addEventListener("click", () => {
+    running = false;
+    joy.firing = false;
+    resetKnob();
+    drawPreview();
+    ui.lobbyOverlay.classList.add("open");
+  });
+  ui.btnOpenUpgrade.addEventListener("click", () => {
+    running = false;
+    joy.firing = false;
+    resetKnob();
+    syncUpgradeUI();
+    ui.upgradeOverlay.classList.add("open");
+  });
+  ui.btnCloseUpgrade.addEventListener("click", () => {
+    ui.upgradeOverlay.classList.remove("open");
+    running = true;
+  });
+
+  connectRoom();
+  drawPreview();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
