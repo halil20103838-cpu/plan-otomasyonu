@@ -1,0 +1,4224 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Ziya Lokantası — 1. Şahıs Muhabbet Kuşu Lokanta Oyunu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/three@0.152.2/build/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg-warm: #fdf6e7;
+      --panel-cream: #fffdf8;
+      --panel-border: #e6cfa7;
+      --ink: #251910;
+      --muted: #6e5742;
+      --orange: #f97316;
+      --orange-dark: #c2410c;
+      --teal: #0ea5e9;
+      --teal-dark: #0369a1;
+      --green: #22c55e;
+      --green-dark: #15803d;
+      --gold: #eab308;
+      --gold-dark: #a16207;
+      --red: #ef4444;
+      --red-dark: #b91c1c;
+      --slate: #64748b;
+      --slate-dark: #334155;
+      --font-display: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-main: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a120b;
+      font-family: var(--font-main);
+      color: var(--ink);
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .btn-3d {
+      font-family: var(--font-display);
+      font-weight: 700;
+      border: none;
+      border-radius: 16px;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+      padding: 10px 16px;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+      pointer-events: auto;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, filter 0.12s ease;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+    }
+
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    .btn-3d:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .btn-orange {
+      background: linear-gradient(180deg, #fb923c 0%, var(--orange) 100%);
+      box-shadow: 0 4px 0 var(--orange-dark), 0 8px 16px rgba(194, 65, 12, 0.28);
+    }
+    .btn-orange:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--orange-dark), 0 3px 8px rgba(194, 65, 12, 0.25);
+    }
+
+    .btn-teal {
+      background: linear-gradient(180deg, #38bdf8 0%, var(--teal) 100%);
+      box-shadow: 0 4px 0 var(--teal-dark), 0 8px 16px rgba(3, 105, 161, 0.25);
+    }
+    .btn-teal:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--teal-dark);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #4ade80 0%, var(--green) 100%);
+      box-shadow: 0 4px 0 var(--green-dark), 0 8px 16px rgba(21, 128, 61, 0.25);
+    }
+    .btn-green:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--green-dark);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #facc15 0%, var(--gold) 100%);
+      color: #251910;
+      text-shadow: none;
+      box-shadow: 0 4px 0 var(--gold-dark), 0 8px 16px rgba(161, 98, 7, 0.25);
+    }
+    .btn-gold:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--gold-dark);
+    }
+
+    .btn-red {
+      background: linear-gradient(180deg, #f87171 0%, var(--red) 100%);
+      box-shadow: 0 4px 0 var(--red-dark), 0 8px 16px rgba(185, 28, 28, 0.25);
+    }
+    .btn-red:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--red-dark);
+    }
+
+    .btn-slate {
+      background: linear-gradient(180deg, #94a3b8 0%, var(--slate) 100%);
+      box-shadow: 0 4px 0 var(--slate-dark), 0 6px 12px rgba(51, 65, 85, 0.22);
+    }
+    .btn-slate:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--slate-dark);
+    }
+
+    /* ANA MENÜ */
+    #screen-menu {
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(14px + var(--safe-top)) calc(16px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(16px + var(--safe-left));
+    }
+
+    .menu-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: rgba(255, 253, 248, 0.94);
+      border: 2.5px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 8px 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+      pointer-events: auto;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 4.2vw, 28px);
+      font-weight: 700;
+      color: var(--orange-dark);
+      line-height: 1.05;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .menu-bottom-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ÖZELLEŞTİRME EKRANI */
+    #screen-custom {
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .custom-panel {
+      background: rgba(255, 253, 248, 0.96);
+      border: 2.5px solid var(--panel-border);
+      border-radius: 24px;
+      padding: 14px;
+      max-width: 540px;
+      width: 100%;
+      margin: 0 auto;
+      max-height: 56vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+      touch-action: pan-y;
+    }
+
+    .section-label {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 10px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .name-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .text-input {
+      flex: 1;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 2px solid #d7ba8b;
+      background: #fff;
+      padding: 0 12px;
+      font-family: var(--font-main);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      height: 44px;
+      border-radius: 12px;
+      border: 3px solid rgba(255,255,255,0.9);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.2);
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+
+    .swatch-btn.selected {
+      outline: 3px solid var(--orange);
+      transform: scale(1.05);
+    }
+
+    .hat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .hat-chip {
+      min-height: 48px;
+      border-radius: 14px;
+      border: 2px solid #e2c9a0;
+      background: #fff;
+      font-family: var(--font-main);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+
+    .hat-chip.selected {
+      border-color: var(--orange);
+      background: #fff7ed;
+    }
+
+    .hat-chip:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    /* LOBİ EKRANI */
+    #screen-lobby {
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .lobby-card {
+      background: rgba(255, 253, 248, 0.95);
+      border: 2.5px solid var(--panel-border);
+      border-radius: 22px;
+      padding: 12px 14px;
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.28);
+      pointer-events: auto;
+    }
+
+    .code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fef3c7;
+      border: 2px dashed #d97706;
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin-top: 8px;
+    }
+
+    .room-code-text {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #92400e;
+    }
+
+    .player-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    /* OYUN İÇİ HUD */
+    #screen-play {
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-width: 62%;
+    }
+
+    .stat-chip {
+      background: rgba(24, 18, 12, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1.5px solid rgba(255, 237, 213, 0.25);
+      color: #fff;
+      border-radius: 12px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .top-right-actions {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      background: rgba(24, 18, 12, 0.82);
+      color: #fff;
+      font-size: 19px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+
+    .icon-btn.active-mic {
+      background: rgba(22, 163, 74, 0.92);
+      border-color: #86efac;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    .orders-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 2px;
+      margin-top: 4px;
+      pointer-events: auto;
+      touch-action: pan-x;
+    }
+
+    .order-ticket {
+      min-width: 112px;
+      max-width: 132px;
+      background: rgba(255, 253, 248, 0.94);
+      border: 2px solid #e6cfa7;
+      border-radius: 14px;
+      padding: 6px 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.22);
+      flex-shrink: 0;
+    }
+
+    .order-ticket.warn { border-color: #eab308; }
+    .order-ticket.danger { border-color: #ef4444; background: #fef2f2; }
+
+    .order-patience-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .order-patience-fill {
+      height: 100%;
+      background: #22c55e;
+      transition: width 0.2s linear;
+    }
+
+    .guide-banner {
+      align-self: center;
+      background: rgba(24, 18, 12, 0.78);
+      color: #fef3c7;
+      border: 1.5px solid rgba(251, 191, 36, 0.35);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 92%;
+      margin-top: 4px;
+    }
+
+    .chat-feed {
+      align-self: flex-start;
+      max-width: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 6px;
+    }
+
+    .chat-line {
+      background: rgba(15, 23, 42, 0.68);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .controls-row.swap-sides {
+      flex-direction: row-reverse;
+    }
+
+    /* Sanal Joystick */
+    #joystick-zone {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(255, 253, 248, 0.22);
+      border: 2.5px solid rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(4px);
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.25);
+    }
+
+    #joystick-knob {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fb923c, #ea580c);
+      border: 2.5px solid #fff;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 5px 12px rgba(0,0,0,0.35);
+      pointer-events: none;
+    }
+
+    .action-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    #btn-action {
+      min-width: 118px;
+      min-height: 58px;
+      font-size: 16px;
+      border-radius: 18px;
+    }
+
+    #btn-drop {
+      min-width: 88px;
+      min-height: 48px;
+      font-size: 13px;
+      border-radius: 14px;
+    }
+
+    /* NİŞANGÂH & İLERLEME ÇUBUĞU */
+    #crosshair {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      margin-left: -9px;
+      margin-top: -9px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 6px rgba(0,0,0,0.55);
+      z-index: 12;
+      pointer-events: none;
+      display: none;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    #crosshair.ready {
+      border-color: #4ade80;
+      background: rgba(74, 222, 128, 0.28);
+      transform: scale(1.25);
+    }
+
+    #crosshair.far {
+      border-color: #f87171;
+      background: rgba(248, 113, 113, 0.2);
+    }
+
+    #target-label {
+      position: fixed;
+      left: 50%;
+      top: calc(50% + 16px);
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      z-index: 12;
+      pointer-events: none;
+      display: none;
+      white-space: nowrap;
+    }
+
+    #progress-wrap {
+      position: fixed;
+      left: 50%;
+      top: calc(50% + 40px);
+      transform: translateX(-50%);
+      width: 140px;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      border-radius: 999px;
+      padding: 2px;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+    }
+
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #4ade80);
+    }
+
+    /* ALT ÇEKMECE / MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 10, 5, 0.62);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 10px;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .sheet-card {
+      background: var(--panel-cream);
+      border: 2.5px solid var(--panel-border);
+      border-radius: 24px 24px 18px 18px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.35);
+      touch-action: pan-y;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #faecd4;
+      border-bottom: 2px solid var(--panel-border);
+    }
+
+    .sheet-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .sheet-body {
+      padding: 12px 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      touch-action: pan-y;
+    }
+
+    .slot-box {
+      background: #fff;
+      border: 2px solid #ead4b0;
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .slot-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .slot-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .slot-actions .btn-3d {
+      flex: 1;
+      min-height: 48px;
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .code-display {
+      font-family: var(--font-display);
+      font-size: 28px;
+      letter-spacing: 6px;
+      text-align: center;
+      background: #fff;
+      border: 2px solid #d7ba8b;
+      border-radius: 14px;
+      padding: 10px;
+      color: var(--orange-dark);
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      touch-action: pan-x;
+    }
+
+    .tab-pill {
+      min-height: 48px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 2px solid #dec398;
+      background: #fff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--ink);
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+
+    .tab-pill.active {
+      background: var(--orange);
+      color: #fff;
+      border-color: var(--orange-dark);
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff;
+      border: 2px solid #ebd5b3;
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .emoji-btn {
+      min-height: 52px;
+      font-size: 24px;
+      border-radius: 14px;
+      border: 2px solid #e5cfa8;
+      background: #fff;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff;
+      border: 1.5px solid #ead4b0;
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* GERİ SAYIM & TOAST */
+    #countdown-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 10, 5, 0.45);
+      font-family: var(--font-display);
+      font-size: 72px;
+      font-weight: 700;
+      color: #fde047;
+      text-shadow: 0 6px 0 #9a3412, 0 12px 24px rgba(0,0,0,0.5);
+      pointer-events: none;
+    }
+
+    #toast {
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(24, 18, 12, 0.92);
+      color: #fff;
+      border: 1.5px solid rgba(251, 191, 36, 0.5);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #disconnect-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 10, 5, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    #disconnect-modal.open {
+      display: flex;
+    }
+
+    .dc-card {
+      background: var(--panel-cream);
+      border: 2.5px solid var(--panel-border);
+      border-radius: 22px;
+      padding: 18px;
+      max-width: 380px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="crosshair"></div>
+  <div id="target-label"></div>
+  <div id="progress-wrap"><div id="progress-fill"></div></div>
+
+  <div id="ui-layer">
+    <!-- ANA MENÜ -->
+    <section id="screen-menu" class="screen active">
+      <div class="menu-top-bar">
+        <div class="brand-badge">
+          <div class="brand-title">🐦 Ziya Lokantası</div>
+          <div class="brand-sub">1. Şahıs Muhabbet Kuşu Restoran Oyunu</div>
+        </div>
+        <button id="btn-open-settings" class="btn-3d btn-slate" type="button" aria-label="Ayarlar">⚙️ Ayarlar</button>
+      </div>
+
+      <div class="menu-bottom-actions">
+        <button id="btn-open-host" class="btn-3d btn-orange" type="button">🏠 Oda Kur</button>
+        <button id="btn-open-join" class="btn-3d btn-teal" type="button">🔗 Odaya Katıl</button>
+        <button id="btn-open-custom" class="btn-3d btn-gold" type="button" style="grid-column: span 2;">🎨 Kuşumu Özelleştir</button>
+      </div>
+    </section>
+
+    <!-- ÖZELLEŞTİRME EKRANI -->
+    <section id="screen-custom" class="screen">
+      <div class="custom-panel">
+        <div class="section-label">Kuş Adı</div>
+        <div class="name-row">
+          <input id="input-player-name" class="text-input" type="text" maxlength="12" placeholder="Adın..." />
+          <button id="btn-rand-name" class="btn-3d btn-teal" type="button">🎲 Rastgele</button>
+        </div>
+
+        <div class="section-label">Tüy Rengi</div>
+        <div id="color-swatches" class="swatch-grid"></div>
+        <div style="margin-top:8px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--muted);">
+          <span>Özel Renk:</span>
+          <input id="input-custom-color" type="color" value="#7cc6fe" style="width:44px;height:36px;border:none;background:none;cursor:pointer;" />
+        </div>
+
+        <div class="section-label">Şapka Seçimi</div>
+        <div id="hat-list" class="hat-grid"></div>
+
+        <div class="section-label">Şapka Rengi</div>
+        <div id="hat-color-row" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+
+        <button id="btn-custom-back" class="btn-3d btn-green" type="button" style="width:100%;margin-top:14px;">✓ Kaydet ve Geri Dön</button>
+      </div>
+    </section>
+
+    <!-- LOBİ EKRANI -->
+    <section id="screen-lobby" class="screen">
+      <div class="lobby-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div id="lobby-rest-name" style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--orange-dark);">Ziya Lokantası</div>
+            <div id="lobby-slot-info" style="font-size:12px;font-weight:700;color:var(--muted);">Slot 1 · Sv.1 · 🪙 120</div>
+          </div>
+          <button id="btn-lobby-leave" class="btn-3d btn-red" type="button" style="min-height:48px;padding:6px 12px;font-size:13px;">✕ Ayrıl</button>
+        </div>
+
+        <div id="lobby-code-box" class="code-box" style="display:none;">
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#92400e;">ODA KODU</div>
+            <div id="lobby-room-code" class="room-code-text">------</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-copy-code" class="btn-3d btn-gold" type="button" style="min-height:48px;padding:6px 10px;font-size:12px;">📋 Kopyala</button>
+            <button id="btn-share-code" class="btn-3d btn-teal" type="button" style="min-height:48px;padding:6px 10px;font-size:12px;">📤 Paylaş</button>
+          </div>
+        </div>
+
+        <div id="lobby-status-text" style="font-size:12px;font-weight:700;color:var(--teal-dark);margin-top:8px;">Arkadaşın bekleniyor...</div>
+        <div id="lobby-players-list"></div>
+      </div>
+
+      <div class="lobby-card" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+          <button id="btn-lobby-custom" class="btn-3d btn-gold" type="button" style="font-size:12px;padding:8px 6px;">🎨 Kuşum</button>
+          <button id="btn-lobby-shop" class="btn-3d btn-teal" type="button" style="font-size:12px;padding:8px 6px;">🛒 Mağaza</button>
+          <button id="btn-lobby-save" class="btn-3d btn-slate" type="button" style="font-size:12px;padding:8px 6px;">💾 Kaydet</button>
+        </div>
+        <button id="btn-lobby-start" class="btn-3d btn-green" type="button" style="width:100%;font-size:17px;">▶ BAŞLA</button>
+      </div>
+    </section>
+
+    <!-- OYUN İÇİ HUD -->
+    <section id="screen-play" class="screen">
+      <div>
+        <div class="hud-top">
+          <div class="stats-row">
+            <div class="stat-chip">🪙 <span id="hud-coins">120</span></div>
+            <div class="stat-chip">⭐ Sv.<span id="hud-level">1</span></div>
+            <div class="stat-chip">✨ <span id="hud-style">10</span></div>
+            <div class="stat-chip">🍽️ <span id="hud-served">0</span></div>
+            <div id="hud-combo-chip" class="stat-chip" style="display:none;background:rgba(217,119,6,0.9);">🔥 x<span id="hud-combo">1</span></div>
+          </div>
+
+          <div id="top-right-actions" class="top-right-actions">
+            <button id="btn-mute" class="icon-btn" type="button" aria-label="Ses">🔊</button>
+            <button id="btn-mic" class="icon-btn" type="button" aria-label="Mikrofon">🎤</button>
+            <button id="btn-chat" class="icon-btn" type="button" aria-label="Sohbet">💬<span id="chat-badge" class="badge-dot">0</span></button>
+            <button id="btn-shop" class="icon-btn" type="button" aria-label="Mağaza">🛒</button>
+            <button id="btn-emoji" class="icon-btn" type="button" aria-label="Emoji">😄</button>
+          </div>
+        </div>
+
+        <div id="orders-strip" class="orders-strip"></div>
+        <div id="guide-banner" class="guide-banner">Sol joystick ile yürü, sağdan bak! Malzeme Reyonu'na git.</div>
+      </div>
+
+      <div>
+        <div id="chat-feed" class="chat-feed"></div>
+        <div id="controls-row" class="controls-row">
+          <div id="joystick-zone" aria-label="Hareket Joystick">
+            <div id="joystick-knob"></div>
+          </div>
+          <div class="action-cluster">
+            <button id="btn-drop" class="btn-3d btn-slate" type="button">Bırak</button>
+            <button id="btn-action" class="btn-3d btn-orange" type="button" disabled>Eylem</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ALT ÇEKMECE MODAL -->
+  <div id="sheet" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <div id="sheet-title" class="sheet-title">Menü</div>
+        <button id="sheet-close" class="btn-3d btn-red" type="button" style="min-height:48px;padding:4px 12px;font-size:14px;">✕</button>
+      </div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- BAĞLANTI KOPMA MODALI -->
+  <div id="disconnect-modal">
+    <div class="dc-card">
+      <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--red-dark);">Bağlantı Koptu</div>
+      <div style="font-size:13px;color:var(--muted);font-weight:600;">Diğer oyuncu ile bağlantı kesildi. Ne yapmak istersin?</div>
+      <button id="btn-dc-retry" class="btn-3d btn-teal" type="button">🔄 Yeniden Bağlan</button>
+      <button id="btn-dc-solo" class="btn-3d btn-green" type="button">👤 Tek Başa Devam Et</button>
+      <button id="btn-dc-menu" class="btn-3d btn-slate" type="button">🏠 Ana Menü</button>
+    </div>
+  </div>
+
+  <div id="countdown-overlay">3</div>
+  <div id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. SABİTLER, TARİFLER VE MAĞAZA VERİLERİ
+    // =========================================================================
+    const SAVE_VERSION = 1;
+    const STORAGE_KEYS = {
+      SLOTS: 'ziya_lokantasi_slots_v1',
+      PROFILE: 'ziya_lokantasi_profile_v1',
+      SETTINGS: 'ziya_lokantasi_settings_v1'
+    };
+
+    const COAT_COLORS = [
+      { name: 'Gökyüzü Mavisi', hex: '#7cc6fe' },
+      { name: 'Limon Sarısı', hex: '#fde047' },
+      { name: 'İnci Beyazı', hex: '#f8fafc' },
+      { name: 'Nane Yeşili', hex: '#86efac' },
+      { name: 'Mercan Pembesi', hex: '#fda4af' },
+      { name: 'Lavanta Moru', hex: '#c4b5fd' }
+    ];
+
+    const HAT_TYPES = [
+      { id: 'none', name: 'Şapkasız', icon: '✨' },
+      { id: 'chef', name: 'Aşçı', icon: '👨‍🍳' },
+      { id: 'fez', name: 'Fes', icon: '🇹🇷' },
+      { id: 'crown', name: 'Taç', icon: '👑' },
+      { id: 'party', name: 'Parti', icon: '🎉' },
+      { id: 'tophat', name: 'Silindir', icon: '🎩' },
+      { id: 'cowboy', name: 'Kovboy', icon: '🤠' },
+      { id: 'beret', name: 'Bere', icon: '🎨' },
+      { id: 'cap', name: 'Kasket', icon: '🧢' },
+      { id: 'wizard', name: 'Büyücü', icon: '🧙' },
+      { id: 'pirate', name: 'Korsan', icon: '🏴‍☠️' }
+    ];
+
+    const HAT_COLORS = ['#ffffff', '#ef4444', '#3b82f6', '#eab308', '#22c55e', '#a855f7'];
+
+    const SAMPLE_BIRD_NAMES = ['Maviş', 'Limon', 'Pamuk', 'Boncuk', 'Fıstık', 'Zeytin', 'Çapkın', 'Bıcır', 'Şeker', 'Paşa'];
+    const SAMPLE_REST_NAMES = ['Ziya Lokantası', 'Mavi Gaga Sofrası', 'Altın Darı Lokantası', 'Neşeli Tüy Köşesi', 'Güneşli Masa'];
+
+    const RECIPES = [
+      { id: 'menemen', name: 'Menemen', cat: 'Kahvaltı', pack: 'starter', ingText: 'Domates + Biber + Yumurta', steps: ['prep', 'pot'], price: 34, emoji: '🍳', color: '#f97316', vessel: 'pan' },
+      { id: 'simit_ayran', name: 'Simit & Ayran', cat: 'Kahvaltı', pack: 'starter', ingText: 'Susamlı Simit + Köpüklü Ayran', steps: ['prep'], price: 28, emoji: '🥯', color: '#eab308', vessel: 'plate' },
+      { id: 'mercimek', name: 'Mercimek Çorbası', cat: 'Çorba', pack: 'starter', ingText: 'Kırmızı Mercimek + Tereyağı', steps: ['pot'], price: 32, emoji: '🍲', color: '#f59e0b', vessel: 'bowl' },
+      { id: 'adana', name: 'Adana Kebap', cat: 'Izgara', pack: 'starter', ingText: 'Zırh Kıyma + Pul Biber', steps: ['prep', 'grill'], price: 48, emoji: '🥩', color: '#dc2626', vessel: 'plate' },
+      { id: 'izgara_kofte', name: 'Izgara Köfte', cat: 'Izgara', pack: 'starter', ingText: 'Dana Kıyma + Baharat', steps: ['grill'], price: 42, emoji: '🍖', color: '#9a3412', vessel: 'plate' },
+      { id: 'lahmacun', name: 'Lahmacun', cat: 'Fırın', pack: 'starter', ingText: 'İnce Hamur + Kıymalı Harç', steps: ['prep', 'oven'], price: 38, emoji: '🫓', color: '#c2410c', vessel: 'plate' },
+      { id: 'pide', name: 'Kaşarlı Pide', cat: 'Fırın', pack: 'starter', ingText: 'Pide Hamuru + Rende Kaşar', steps: ['oven'], price: 44, emoji: '🧀', color: '#facc15', vessel: 'plate' },
+      { id: 'kunefe', name: 'Künefe', cat: 'Tatlı', pack: 'starter', ingText: 'Tel Kadayıf + Tuzsuz Peynir', steps: ['oven'], price: 46, emoji: '🍯', color: '#d97706', vessel: 'copper' },
+      { id: 'manti', name: 'Kayseri Mantısı', cat: 'Yöresel', pack: 'anatolian', ingText: 'Minik Mantı + Sarımsaklı Yoğurt', steps: ['pot'], price: 54, emoji: '🥟', color: '#f8fafc', vessel: 'bowl' },
+      { id: 'iskender', name: 'İskender', cat: 'Yöresel', pack: 'anatolian', ingText: 'Döner Dilimleri + Sos + Tereyağı', steps: ['grill', 'pot'], price: 58, emoji: '🍽️', color: '#b91c1c', vessel: 'plate' },
+      { id: 'baklava', name: 'Antep Baklavası', cat: 'Tatlı', pack: 'desserts', ingText: 'İnce Yufka + Antep Fıstığı', steps: ['oven'], price: 52, emoji: '🥮', color: '#65a30d', vessel: 'copper' },
+      { id: 'sutlac', name: 'Fırın Sütlaç', cat: 'Tatlı', pack: 'desserts', ingText: 'Pirinç + Süt + Tarçın', steps: ['pot', 'oven'], price: 40, emoji: '🍮', color: '#fef08a', vessel: 'bowl' }
+    ];
+
+    const VENDING_ITEMS = [
+      { id: 'ayran', name: 'Soğuk Ayran', emoji: '🥛', price: 18, stockMax: 8, color: '#f1f5f9' },
+      { id: 'limonata', name: 'Naneli Limonata', emoji: '🍋', price: 20, stockMax: 8, color: '#fde047' },
+      { id: 'turk_kahvesi', name: 'Türk Kahvesi', emoji: '☕', price: 24, stockMax: 6, color: '#451a03' },
+      { id: 'gazoz', name: 'Meyveli Gazoz', emoji: '🥤', price: 19, stockMax: 8, color: '#fb7185' }
+    ];
+
+    const SHOP_ITEMS = [
+      { id: 'exp_salon_2', tab: 'expansion', type: 'expansion', name: 'Geniş Salon II', desc: '4 misafir masası açılır ve salon genişler.', price: 140, styleGain: 15 },
+      { id: 'exp_salon_3', tab: 'expansion', type: 'expansion', name: 'Büyük Ziyafet Salonu', desc: '6 misafir masası ve en geniş alan açılır.', price: 240, styleGain: 25 },
+      { id: 'exp_garden', tab: 'expansion', type: 'expansion', name: 'Ön Veranda Alanı', desc: 'Restoran girişi genişler.', price: 160, styleGain: 15 },
+      { id: 'eq_fast_stove', tab: 'equipment', type: 'equipment', name: 'Turbo Ocak Seti', desc: 'Ocak ve kesme pişirme hızı %35 artar.', price: 120, styleGain: 10 },
+      { id: 'eq_oven_stone', tab: 'equipment', type: 'equipment', name: 'Şamot Taş Taban', desc: 'Fırın pişirme hızı %35 artar.', price: 135, styleGain: 12 },
+      { id: 'eq_boots', tab: 'equipment', type: 'equipment', name: 'Hızlı Gaga Patenleri', desc: 'Hareket hızı %25 artar.', price: 110, styleGain: 10 },
+      { id: 'mob_lace_cloths', tab: 'furniture', type: 'furniture', name: 'Dantelli Masa Örtüsü', desc: 'Masalara şık örtü serilir.', price: 90, styleGain: 12 },
+      { id: 'mob_velvet_chairs', tab: 'furniture', type: 'furniture', name: 'Kadife Sandalyeler', desc: 'Müşteri sabır süresi %25 uzar.', price: 150, styleGain: 18 },
+      { id: 'dec_flower_pot', tab: 'decor', type: 'decor', name: 'Saksı Çiçekleri', desc: 'Salona canlı yeşil saksılar eklenir.', price: 75, styleGain: 10 },
+      { id: 'dec_rug', tab: 'decor', type: 'decor', name: 'Halı Yolluk', desc: 'Salon ortasına kırmızı halı serilir.', price: 95, styleGain: 14 },
+      { id: 'dec_chandelier', tab: 'decor', type: 'decor', name: 'Sıcak Avize', desc: 'Salona ekstra sıcak ışık verir.', price: 130, styleGain: 18 },
+      { id: 'pack_anatolian', tab: 'recipes', type: 'recipePack', packId: 'anatolian', name: 'Anadolu Lezzetleri Paketi', desc: 'Kayseri Mantısı ve İskender tariflerini açar.', price: 130, styleGain: 15 },
+      { id: 'pack_desserts', tab: 'recipes', type: 'recipePack', packId: 'desserts', name: 'Tatlı Ustası Paketi', desc: 'Antep Baklavası ve Fırın Sütlaç açar.', price: 125, styleGain: 15 },
+      { id: 'staff_garson_1', tab: 'staff', type: 'staff', name: 'Çırak Kuş Yardımcısı', desc: 'Bahşiş çarpanına stil katkısı sağlar.', price: 180, styleGain: 20 },
+      { id: 'hat_crown', tab: 'hats', type: 'hat', hatId: 'crown', name: 'Altın Taç', desc: 'Özelleştirmede Altın Taç şapkasını açar.', price: 140, styleGain: 16 },
+      { id: 'hat_wizard', tab: 'hats', type: 'hat', hatId: 'wizard', name: 'Büyücü Şapkası', desc: 'Özelleştirmede Büyücü Şapkasını açar.', price: 155, styleGain: 18 },
+      { id: 'hat_pirate', tab: 'hats', type: 'hat', hatId: 'pirate', name: 'Korsan Şapkası', desc: 'Özelleştirmede Korsan Şapkasını açar.', price: 155, styleGain: 18 }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      masterVol: 0.8,
+      musicVol: 0.45,
+      sfxVol: 0.85,
+      muted: false,
+      vibration: true,
+      crosshair: true,
+      joystickSide: 'left',
+      lookSensitivity: 1.0,
+      graphicsQuality: 'high'
+    };
+
+    function createDefaultProfile() {
+      return {
+        name: 'Maviş',
+        coatColor: '#7cc6fe',
+        hatId: 'chef',
+        hatColor: '#ffffff'
+      };
+    }
+
+    function createDefaultRestaurant(slotNum = 1, name = 'Ziya Lokantası') {
+      return {
+        slot: slotNum,
+        version: SAVE_VERSION,
+        name,
+        coins: 140,
+        xp: 0,
+        level: 1,
+        styleScore: 10,
+        servedCount: 0,
+        totalEarned: 0,
+        purchasedIds: [],
+        unlockedPacks: ['starter'],
+        unlockedHats: [],
+        vendingStock: { ayran: 6, limonata: 6, turk_kahvesi: 5, gazoz: 6 },
+        lastPlayed: ''
+      };
+    }
+
+    // =========================================================================
+    // 2. KAYIT YÖNETİCİSİ (LOCALSTORAGE + GÜVENLİ YEDEK)
+    // =========================================================================
+    const Storage = (() => {
+      const mem = {};
+      function readRaw(k) {
+        try { return window.localStorage.getItem(k); } catch (_) { return mem[k] || null; }
+      }
+      function writeRaw(k, v) {
+        try { window.localStorage.setItem(k, v); } catch (_) { mem[k] = v; }
+      }
+      function removeRaw(k) {
+        try { window.localStorage.removeItem(k); } catch (_) { delete mem[k]; }
+      }
+      function loadSlots() {
+        try {
+          const parsed = JSON.parse(readRaw(STORAGE_KEYS.SLOTS) || 'null');
+          if (Array.isArray(parsed) && parsed.length === 3) return parsed;
+        } catch (_) {}
+        return [null, null, null];
+      }
+      function saveSlots(slots) {
+        writeRaw(STORAGE_KEYS.SLOTS, JSON.stringify(slots));
+      }
+      function loadProfile() {
+        try {
+          const parsed = JSON.parse(readRaw(STORAGE_KEYS.PROFILE) || 'null');
+          if (parsed && typeof parsed === 'object') return { ...createDefaultProfile(), ...parsed };
+        } catch (_) {}
+        return createDefaultProfile();
+      }
+      function saveProfile(prof) {
+        writeRaw(STORAGE_KEYS.PROFILE, JSON.stringify(prof));
+      }
+      function loadSettings() {
+        try {
+          const parsed = JSON.parse(readRaw(STORAGE_KEYS.SETTINGS) || 'null');
+          if (parsed && typeof parsed === 'object') return { ...DEFAULT_SETTINGS, ...parsed };
+        } catch (_) {}
+        return { ...DEFAULT_SETTINGS };
+      }
+      function saveSettings(st) {
+        writeRaw(STORAGE_KEYS.SETTINGS, JSON.stringify(st));
+      }
+      function resetAll() {
+        removeRaw(STORAGE_KEYS.SLOTS);
+        removeRaw(STORAGE_KEYS.PROFILE);
+        removeRaw(STORAGE_KEYS.SETTINGS);
+      }
+      return { loadSlots, saveSlots, loadProfile, saveProfile, loadSettings, saveSettings, resetAll };
+    })();
+
+    // =========================================================================
+    // 3. MERKEZİ OYUN DURUMU (STATE)
+    // =========================================================================
+    const State = {
+      screen: 'menu',
+      previousScreen: 'menu',
+      activeSlotIndex: 0,
+      slots: Storage.loadSlots(),
+      profile: Storage.loadProfile(),
+      settings: Storage.loadSettings(),
+      restaurant: createDefaultRestaurant(1, 'Ziya Lokantası'),
+      player: {
+        pos: new THREE.Vector3(0, 1.45, 5.2),
+        yaw: Math.PI,
+        pitch: -0.05,
+        bobPhase: 0,
+        held: null,
+        emoji: null,
+        emojiTimer: 0
+      },
+      remote: {
+        connected: false,
+        ready: false,
+        profile: null,
+        pos: new THREE.Vector3(1.8, 0, 5.2),
+        targetPos: new THREE.Vector3(1.8, 0, 5.2),
+        yaw: Math.PI,
+        targetYaw: Math.PI,
+        walkPhase: 0,
+        held: null,
+        emoji: null,
+        emojiTimer: 0
+      },
+      net: {
+        role: null,
+        roomCode: null,
+        peer: null,
+        conn: null,
+        localStream: null,
+        mediaCall: null,
+        micOn: false,
+        voiceMuted: false,
+        syncTimer: 0
+      },
+      sim: {
+        running: false,
+        tables: [],
+        customers: [],
+        stations: {},
+        combo: 0,
+        customerSpawnTimer: 2.0,
+        autoSaveTimer: 0,
+        tutorialStep: 0,
+        chatMessages: [],
+        unreadChat: 0
+      },
+      hoveredInteractable: null,
+      inRange: false,
+      holdingAction: false,
+      holdDuration: 0
+    };
+
+    // =========================================================================
+    // 4. WEB AUDIO SES & TİTREŞİM MOTORU
+    // =========================================================================
+    const Sound = (() => {
+      let ctx = null;
+      let masterGain = null;
+      let sfxGain = null;
+
+      function ensureContext() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          ctx = new AC();
+          masterGain = ctx.createGain();
+          sfxGain = ctx.createGain();
+          sfxGain.connect(masterGain);
+          masterGain.connect(ctx.destination);
+          applyVolumes();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      }
+
+      function applyVolumes() {
+        if (!masterGain || !sfxGain || !ctx) return;
+        const m = State.settings.muted ? 0 : (State.settings.masterVol ?? 0.8);
+        masterGain.gain.setTargetAtTime(m, ctx.currentTime, 0.02);
+        sfxGain.gain.setTargetAtTime(State.settings.sfxVol ?? 0.85, ctx.currentTime, 0.02);
+      }
+
+      function tone(freq, dur, type = 'sine', vol = 0.25, slideFreq = null) {
+        if (!ctx || !sfxGain || State.settings.muted) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideFreq), now + dur);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(g);
+        g.connect(sfxGain);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      function vibrate(ms = 18) {
+        if (!State.settings.vibration) return;
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+      }
+
+      return {
+        unlock: ensureContext,
+        applyVolumes,
+        vibrate,
+        chop: () => tone(520, 0.08, 'triangle', 0.22, 240),
+        sizzle: () => tone(920, 0.16, 'sawtooth', 0.12, 620),
+        bell: () => { tone(880, 0.22, 'sine', 0.25); setTimeout(() => tone(1174.66, 0.32, 'sine', 0.22), 90); },
+        burn: () => tone(160, 0.35, 'sawtooth', 0.25, 85),
+        coin: () => { tone(987.77, 0.12, 'sine', 0.22); setTimeout(() => tone(1318.51, 0.26, 'sine', 0.24), 85); },
+        buy: () => { tone(587.33, 0.12, 'triangle', 0.22); setTimeout(() => tone(880, 0.2, 'triangle', 0.22), 80); },
+        dropVend: () => tone(340, 0.14, 'sine', 0.2, 180),
+        emoji: () => tone(740, 0.12, 'sine', 0.18, 980),
+        msg: () => tone(660, 0.09, 'sine', 0.15, 780)
+      };
+    })();
+
+    // =========================================================================
+    // 5. DOKU FABRİKASI (PROCEDURAL CANVAS TEXTURES)
+    // =========================================================================
+    const TextureFactory = (() => {
+      const cache = new Map();
+      let maxAniso = 4;
+
+      function setMaxAnisotropy(v) {
+        maxAniso = v;
+        cache.forEach(tex => {
+          tex.anisotropy = maxAniso;
+          tex.needsUpdate = true;
+        });
+      }
+
+      function makeTex(canvas, repX = 1, repY = 1) {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repX, repY);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function getWoodFloorTexture() {
+        if (cache.has('wood')) return cache.get('wood');
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#b98253';
+        ctx.fillRect(0, 0, 512, 512);
+        const plankH = 64;
+        for (let row = 0; row < 8; row++) {
+          const y = row * plankH;
+          ctx.fillStyle = row % 2 === 0 ? '#bd8657' : '#ad7648';
+          ctx.fillRect(0, y, 512, plankH - 2);
+          ctx.fillStyle = '#6f4524';
+          ctx.fillRect(0, y + plankH - 2, 512, 2);
+          const jointX = ((row * 173) % 420) + 45;
+          ctx.fillRect(jointX, y, 2, plankH);
+        }
+        const tex = makeTex(c, 5, 5);
+        cache.set('wood', tex);
+        return tex;
+      }
+
+      function getSubwayTileTexture() {
+        if (cache.has('tile')) return cache.get('tile');
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ebe5d8';
+        ctx.fillRect(0, 0, 512, 512);
+        const rows = 8, cols = 4;
+        const th = 512 / rows, tw = 512 / cols;
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * (tw * 0.5);
+          for (let col = -1; col <= cols; col++) {
+            const x = col * tw + off;
+            const y = r * th;
+            ctx.fillStyle = (r + col) % 2 === 0 ? '#faf6ee' : '#f1ebe0';
+            ctx.fillRect(x + 2, y + 2, tw - 4, th - 4);
+            ctx.strokeStyle = '#cfc6b8';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 1, y + 1, tw - 2, th - 2);
+          }
+        }
+        const tex = makeTex(c, 4, 2);
+        cache.set('tile', tex);
+        return tex;
+      }
+
+      function getBowtieTexture() {
+        if (cache.has('bowtie')) return cache.get('bowtie');
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(0, 0, 512, 512);
+        const petals = ['#fde047', '#ffffff', '#38bdf8', '#fda4af'];
+        for (let i = 0; i < 28; i++) {
+          const px = ((i * 97) % 440) + 36;
+          const py = ((i * 131) % 440) + 36;
+          ctx.fillStyle = petals[i % petals.length];
+          ctx.beginPath();
+          ctx.arc(px, py, 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const tex = makeTex(c, 1, 1);
+        cache.set('bowtie', tex);
+        return tex;
+      }
+
+      function getBudgieHeadTexture(coatHex) {
+        const key = 'head_' + coatHex;
+        if (cache.has(key)) return cache.get(key);
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f3f4f6';
+        ctx.fillRect(0, 0, 512, 300);
+        ctx.fillStyle = coatHex;
+        ctx.fillRect(0, 290, 512, 222);
+
+        ctx.strokeStyle = '#262626';
+        ctx.lineWidth = 5;
+        for (let row = 0; row < 5; row++) {
+          const y = 38 + row * 42;
+          for (let col = 0; col < 10; col++) {
+            const x = 35 + col * 46 + ((row % 2) * 20);
+            ctx.beginPath();
+            ctx.arc(x, y, 16, Math.PI * 0.15, Math.PI * 0.85);
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = '#4f46e5';
+        ctx.beginPath();
+        ctx.arc(145, 295, 16, 0, Math.PI * 2);
+        ctx.arc(367, 295, 16, 0, Math.PI * 2);
+        ctx.fill();
+        const tex = makeTex(c, 1, 1);
+        cache.set(key, tex);
+        return tex;
+      }
+
+      function createLabelTexture(text, opts = {}) {
+        const w = opts.width || 512;
+        const h = opts.height || 160;
+        const bg = opts.bg || '#1e293b';
+        const fg = opts.fg || '#ffffff';
+        const border = opts.border || '#f59e0b';
+        const outline = opts.outline || '#0f172a';
+
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(6, 6, w - 12, h - 12, 26);
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = border;
+        ctx.stroke();
+
+        let fontSize = Math.min(opts.fontSize || 64, Math.floor(h * 0.46));
+        fontSize = Math.max(56, fontSize);
+        const maxW = w - 40;
+        const fam = getComputedStyle(document.body).fontFamily || 'sans-serif';
+        ctx.font = `800 ${fontSize}px ${fam}`;
+        while (ctx.measureText(text).width > maxW && fontSize > 24) {
+          fontSize -= 2;
+          ctx.font = `800 ${fontSize}px ${fam}`;
+        }
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(5, Math.floor(fontSize * 0.14));
+        ctx.strokeStyle = outline;
+        ctx.strokeText(text, w / 2, h / 2 + 2);
+        ctx.fillStyle = fg;
+        ctx.fillText(text, w / 2, h / 2 + 2);
+        return makeTex(c, 1, 1);
+      }
+
+      return {
+        setMaxAnisotropy,
+        getWoodFloorTexture,
+        getSubwayTileTexture,
+        getBowtieTexture,
+        getBudgieHeadTexture,
+        createLabelTexture
+      };
+    })();
+
+    // =========================================================================
+    // 6. MUHABBET KUŞU MODELİ VE YEMEK MODELLERİ
+    // =========================================================================
+    function createBudgieModel(profile, opts = {}) {
+      const coatHex = profile.coatColor || '#7cc6fe';
+      const hatId = profile.hatId || 'none';
+      const hatColor = profile.hatColor || '#ffffff';
+
+      const root = new THREE.Group();
+      const coatMat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.72, metalness: 0.04 });
+      const headMat = new THREE.MeshStandardMaterial({ map: TextureFactory.getBudgieHeadTexture(coatHex), roughness: 0.72, metalness: 0.02 });
+      const beakMat = new THREE.MeshStandardMaterial({ color: '#d4b82a', roughness: 0.35, metalness: 0.1 });
+      const cereMat = new THREE.MeshStandardMaterial({ color: '#9f8ce6', roughness: 0.5, metalness: 0.05 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.15, metalness: 0.2 });
+      const glintMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+      const footMat = new THREE.MeshStandardMaterial({ color: '#e8a598', roughness: 0.65, metalness: 0.02 });
+      const bowMat = new THREE.MeshStandardMaterial({ map: TextureFactory.getBowtieTexture(), roughness: 0.65, metalness: 0.03 });
+
+      const bodyGeo = new THREE.SphereGeometry(0.42, 24, 20);
+      bodyGeo.scale(0.95, 1.22, 1.05);
+      const body = new THREE.Mesh(bodyGeo, coatMat);
+      body.position.set(0, 0.72, 0);
+      body.castShadow = true;
+      root.add(body);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.26, 0.05);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 20), headMat);
+      head.castShadow = true;
+      headGroup.add(head);
+
+      const eyelids = [];
+      [-1, 1].forEach(side => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 20, 16), eyeMat);
+        eye.position.set(side * 0.15, 0.04, 0.25);
+        headGroup.add(eye);
+
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.017, 20, 16), glintMat);
+        glint.position.set(side * 0.14, 0.06, 0.295);
+        headGroup.add(glint);
+
+        const lid = new THREE.Mesh(new THREE.SphereGeometry(0.056, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), headMat);
+        lid.position.set(side * 0.15, 0.04, 0.25);
+        lid.scale.set(1.05, 0.05, 1.05);
+        headGroup.add(lid);
+        eyelids.push(lid);
+      });
+
+      const cere = new THREE.Mesh(new THREE.SphereGeometry(0.068, 20, 16), cereMat);
+      cere.scale.set(1.15, 0.75, 0.85);
+      cere.position.set(0, 0.02, 0.31);
+      headGroup.add(cere);
+
+      const beakUpper = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 24), beakMat);
+      beakUpper.rotation.x = Math.PI * 0.65;
+      beakUpper.position.set(0, -0.04, 0.36);
+      beakUpper.castShadow = true;
+      headGroup.add(beakUpper);
+
+      const beakLower = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 16), beakMat);
+      beakLower.scale.set(0.9, 0.6, 1.2);
+      beakLower.position.set(0, -0.09, 0.31);
+      headGroup.add(beakLower);
+
+      const hatGroup = new THREE.Group();
+      hatGroup.position.set(0, 0.28, 0.02);
+      const hMat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.55, metalness: hatId === 'crown' ? 0.75 : 0.08 });
+
+      if (hatId === 'chef') {
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 0.12, 24), hMat);
+        band.position.y = 0.05;
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 16), hMat);
+        puff.scale.set(1.15, 0.8, 1.15);
+        puff.position.y = 0.16;
+        hatGroup.add(band, puff);
+      } else if (hatId === 'fez') {
+        const fez = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.2, 24), new THREE.MeshStandardMaterial({ color: '#c81e1e', roughness: 0.6 }));
+        fez.position.y = 0.08;
+        hatGroup.add(fez);
+      } else if (hatId === 'crown') {
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.17, 0.16, 24), new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.25, metalness: 0.85 }));
+        crown.position.y = 0.07;
+        hatGroup.add(crown);
+      } else if (hatId === 'party') {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.3, 24), hMat);
+        cone.position.y = 0.13;
+        hatGroup.add(cone);
+      } else if (hatId === 'tophat') {
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.025, 24), new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.4 }));
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.24, 24), new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.4 }));
+        cyl.position.y = 0.13;
+        hatGroup.add(brim, cyl);
+      } else if (hatId === 'cowboy') {
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.025, 24), new THREE.MeshStandardMaterial({ color: '#8b5a2b', roughness: 0.75 }));
+        const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.15, 24), new THREE.MeshStandardMaterial({ color: '#8b5a2b', roughness: 0.75 }));
+        dome.position.y = 0.08;
+        hatGroup.add(brim, dome);
+      } else if (hatId !== 'none') {
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.23, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), hMat);
+        hatGroup.add(dome);
+      }
+      headGroup.add(hatGroup);
+      root.add(headGroup);
+
+      const bowGroup = new THREE.Group();
+      bowGroup.position.set(0, 1.02, 0.36);
+      const wingGeo = new THREE.BoxGeometry(0.16, 0.11, 0.04);
+      const leftWing = new THREE.Mesh(wingGeo, bowMat);
+      leftWing.position.x = -0.1; leftWing.rotation.y = 0.25;
+      const rightWing = new THREE.Mesh(wingGeo, bowMat);
+      rightWing.position.x = 0.1; rightWing.rotation.y = -0.25;
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 20, 16), bowMat);
+      bowGroup.add(leftWing, rightWing, knot);
+      root.add(bowGroup);
+
+      const leftWingPivot = new THREE.Group();
+      leftWingPivot.position.set(-0.37, 0.86, 0.02);
+      const lWingMesh = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), coatMat);
+      lWingMesh.scale.set(0.32, 1.25, 0.72);
+      lWingMesh.position.set(-0.08, -0.18, -0.04);
+      lWingMesh.castShadow = true;
+      leftWingPivot.add(lWingMesh);
+      root.add(leftWingPivot);
+
+      const rightWingPivot = new THREE.Group();
+      rightWingPivot.position.set(0.37, 0.86, 0.02);
+      const rWingMesh = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), coatMat);
+      rWingMesh.scale.set(0.32, 1.25, 0.72);
+      rWingMesh.position.set(0.08, -0.18, -0.04);
+      rWingMesh.castShadow = true;
+      rightWingPivot.add(rWingMesh);
+      root.add(rightWingPivot);
+
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.68, 24), coatMat);
+      tail.rotation.x = Math.PI * 0.72;
+      tail.position.set(0, 0.35, -0.46);
+      tail.castShadow = true;
+      root.add(tail);
+
+      [-0.14, 0.14].forEach(xOff => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.025, 0.24, 24), footMat);
+        leg.position.set(xOff, 0.14, 0);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.16), footMat);
+        foot.position.set(xOff, 0.02, 0.03);
+        root.add(leg, foot);
+      });
+
+      let nameSprite = null;
+      if (opts.nameTag) {
+        const tex = TextureFactory.createLabelTexture(opts.nameTag, {
+          width: 512, height: 160, bg: 'rgba(20, 28, 42, 0.88)', fg: '#ffffff', border: '#38bdf8', fontSize: 64
+        });
+        nameSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+        nameSprite.scale.set(1.75, 0.55, 1);
+        nameSprite.position.set(0, 2.02, 0);
+        root.add(nameSprite);
+      }
+
+      let emojiSprite = null;
+      if (opts.emojiTag) {
+        const tex = TextureFactory.createLabelTexture(opts.emojiTag, {
+          width: 512, height: 160, bg: 'rgba(255, 252, 240, 0.96)', fg: '#111827', border: '#f59e0b', fontSize: 82
+        });
+        emojiSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+        emojiSprite.scale.set(1.15, 0.36, 1);
+        emojiSprite.position.set(0, 2.52, 0);
+        emojiSprite.visible = false;
+        root.add(emojiSprite);
+      }
+
+      const heldGroup = new THREE.Group();
+      heldGroup.position.set(0, 0.82, 0.56);
+      root.add(heldGroup);
+
+      return {
+        group: root,
+        headGroup,
+        leftWingPivot,
+        rightWingPivot,
+        eyelids,
+        emojiSprite,
+        heldGroup,
+        animate(time, walkPhase, isHappy = false) {
+          const breath = Math.sin(time * 3.2) * 0.025;
+          const hop = Math.abs(Math.sin(walkPhase * 6)) * 0.09;
+          root.position.y = hop;
+          headGroup.position.y = 1.26 + breath;
+          headGroup.rotation.z = Math.sin(walkPhase * 6) * 0.06;
+          const flap = Math.sin(walkPhase * 6) * 0.35 + (isHappy ? Math.sin(time * 18) * 0.45 : Math.sin(time * 2.4) * 0.06);
+          leftWingPivot.rotation.z = flap;
+          rightWingPivot.rotation.z = -flap;
+          const blinkCycle = time % 4.3;
+          const blinkVal = blinkCycle > 4.12 ? Math.sin(((blinkCycle - 4.12) / 0.18) * Math.PI) : 0;
+          eyelids.forEach(lid => { lid.scale.y = Math.max(0.05, blinkVal); });
+          if (heldGroup.children.length > 0) heldGroup.rotation.y += 0.02;
+        },
+        setEmoji(em) {
+          if (!emojiSprite) return;
+          if (!em) { emojiSprite.visible = false; return; }
+          emojiSprite.material.map = TextureFactory.createLabelTexture(em, {
+            width: 512, height: 160, bg: 'rgba(255, 252, 240, 0.96)', fg: '#111827', border: '#f59e0b', fontSize: 82
+          });
+          emojiSprite.material.needsUpdate = true;
+          emojiSprite.visible = true;
+        },
+        setHeldItem(itemObj) {
+          while (heldGroup.children.length > 0) heldGroup.remove(heldGroup.children[0]);
+          if (!itemObj) return;
+          const mesh = buildFoodOrItemMesh(itemObj);
+          mesh.scale.setScalar(0.55);
+          heldGroup.add(mesh);
+        }
+      };
+    }
+
+    function buildFoodOrItemMesh(item) {
+      const g = new THREE.Group();
+      const vessel = item.vessel || 'plate';
+      const col = item.color || '#f59e0b';
+      if (item.kind === 'raw' || item.kind === 'chopped') {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 0.34), new THREE.MeshStandardMaterial({ color: '#c48b52', roughness: 0.75 }));
+        g.add(board);
+        const pieceGeo = new THREE.SphereGeometry(item.kind === 'chopped' ? 0.045 : 0.09, 20, 16);
+        const pieceMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 });
+        const count = item.kind === 'chopped' ? 6 : 2;
+        for (let i = 0; i < count; i++) {
+          const p = new THREE.Mesh(pieceGeo, pieceMat);
+          p.position.set((i - 2.5) * 0.055, 0.05, ((i % 2) - 0.5) * 0.08);
+          g.add(p);
+        }
+        return g;
+      }
+      if (vessel === 'bowl') {
+        const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 16, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 }));
+        const content = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.16, 0.07, 24), new THREE.MeshStandardMaterial({ color: item.state === 'burnt' ? '#1f2937' : col, roughness: 0.35 }));
+        content.position.y = 0.03;
+        g.add(bowl, content);
+      } else if (vessel === 'pan') {
+        const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.06, 24), new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.35, metalness: 0.75 }));
+        const egg = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.2, 0.04, 24), new THREE.MeshStandardMaterial({ color: item.state === 'burnt' ? '#1f2937' : '#f59e0b', roughness: 0.3 }));
+        egg.position.y = 0.035;
+        g.add(pan, egg);
+      } else if (vessel === 'copper') {
+        const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.05, 24), new THREE.MeshStandardMaterial({ color: '#c87533', roughness: 0.28, metalness: 0.82 }));
+        const kunefe = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.045, 24), new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.22 }));
+        kunefe.position.y = 0.035;
+        g.add(tray, kunefe);
+      } else if (vessel === 'cup') {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.22, 24), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.2 }));
+        const drink = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.16, 24), new THREE.MeshStandardMaterial({ color: col, roughness: 0.2 }));
+        drink.position.y = 0.02;
+        g.add(cup, drink);
+      } else {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.035, 24), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25 }));
+        const food = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.055, 24), new THREE.MeshStandardMaterial({ color: item.state === 'burnt' ? '#1f2937' : col, roughness: 0.45 }));
+        food.position.y = 0.04;
+        g.add(plate, food);
+      }
+      return g;
+    }
+
+    // =========================================================================
+    // 7. 3B LOKANTA DÜNYASI (KAPALI TAVANLI, PENCERELİ, MUTFAK ARKADA, MASALAR ÖNDE)
+    // =========================================================================
+    const World = (() => {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#7ec8f2');
+      scene.fog = new THREE.FogExp2('#a8d8f0', 0.01);
+
+      const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.08, 120);
+      const renderer = new THREE.WebGLRenderer({
+        canvas: document.getElementById('game-canvas'),
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+
+      const hemiLight = new THREE.HemisphereLight('#fff8eb', '#6e5239', 0.95);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight('#fff1d0', 1.6);
+      sunLight.position.set(12, 16, 10);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      scene.add(sunLight);
+
+      const warmLamp1 = new THREE.PointLight('#ffaa4c', 1.6, 12);
+      warmLamp1.position.set(-4.0, 3.1, 3.0);
+      const warmLamp2 = new THREE.PointLight('#ffaa4c', 1.6, 12);
+      warmLamp2.position.set(4.0, 3.1, 3.0);
+      const kitchenLamp = new THREE.PointLight('#ffd28a', 1.7, 11);
+      kitchenLamp.position.set(0, 3.2, -5.5);
+      scene.add(warmLamp1, warmLamp2, kitchenLamp);
+
+      const worldGroup = new THREE.Group();
+      const interactables = [];
+      const colliders = [];
+      const stationVisuals = {};
+      const customerMeshes = new Map();
+      const decorGroup = new THREE.Group();
+      const dynamicProps = { plants: [], curtains: [], birds: [] };
+      const particles = [];
+
+      let firstPersonRig = null;
+      let remoteBird = null;
+      let neonSignSprite = null;
+
+      function addCollider(x, z, w, d) {
+        colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+      }
+
+      function registerInteractable(id, label, type, mesh, pos, radius = 2.6) {
+        const mat = mesh.material;
+        const origEmissive = mat && mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000);
+        interactables.push({ id, label, type, mesh, pos: pos.clone(), radius, mat, origEmissive });
+      }
+
+      function addSignAbove(parent, text, yPos, w = 1.6, h = 0.5, opts = {}) {
+        const tex = TextureFactory.createLabelTexture(text, { width: 512, height: 160, ...opts });
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+        plane.position.set(0, yPos, 0);
+        parent.add(plane);
+        return plane;
+      }
+
+      function buildEnvironment() {
+        while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+        interactables.length = 0;
+        colliders.length = 0;
+        Object.keys(stationVisuals).forEach(k => delete stationVisuals[k]);
+        dynamicProps.plants.length = 0;
+        dynamicProps.curtains.length = 0;
+        dynamicProps.birds.length = 0;
+
+        const hasSalon2 = State.restaurant.purchasedIds.includes('exp_salon_2');
+        const hasSalon3 = State.restaurant.purchasedIds.includes('exp_salon_3');
+        const hasGarden = State.restaurant.purchasedIds.includes('exp_garden');
+        const halfW = hasSalon3 ? 11.0 : (hasSalon2 ? 9.6 : 8.5);
+        const frontZ = hasGarden ? 11.5 : 9.0;
+        const backZ = -8.5;
+        const wallH = 4.2;
+
+        const grass = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: '#5fa856', roughness: 0.9 }));
+        grass.rotation.x = -Math.PI / 2;
+        grass.position.y = -0.05;
+        grass.receiveShadow = true;
+        worldGroup.add(grass);
+
+        [[-13, 5], [13, 5], [-14, -3], [14, -3], [-8, 14], [8, 14]].forEach(([tx, tz]) => {
+          const tg = new THREE.Group();
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 2.2, 24), new THREE.MeshStandardMaterial({ color: '#6d4c3d', roughness: 0.9 }));
+          trunk.position.y = 1.1; trunk.castShadow = true;
+          const crown = new THREE.Mesh(new THREE.SphereGeometry(1.55, 24, 20), new THREE.MeshStandardMaterial({ color: '#3b873e', roughness: 0.8 }));
+          crown.position.y = 2.8; crown.castShadow = true;
+          tg.add(trunk, crown);
+          tg.position.set(tx, 0, tz);
+          worldGroup.add(tg);
+        });
+
+        for (let b = 0; b < 3; b++) {
+          const bird = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 16), new THREE.MeshStandardMaterial({ color: b === 0 ? '#fde047' : '#ffffff', roughness: 0.6 }));
+          bird.position.set(-15 + b * 4, 4.4 + b * 0.4, 11.0);
+          worldGroup.add(bird);
+          dynamicProps.birds.push({ mesh: bird, speed: 2.2 + b * 0.4, offset: b * 2.1 });
+        }
+
+        const ceiling = new THREE.Mesh(
+          new THREE.BoxGeometry(halfW * 2 + 0.4, 0.25, frontZ - backZ + 0.4),
+          new THREE.MeshStandardMaterial({ color: '#f4e7d0', roughness: 0.85 })
+        );
+        ceiling.position.set(0, wallH + 0.1, (frontZ + backZ) / 2);
+        worldGroup.add(ceiling);
+
+        const floor = new THREE.Mesh(
+          new THREE.BoxGeometry(halfW * 2, 0.2, frontZ - backZ),
+          new THREE.MeshStandardMaterial({ map: TextureFactory.getWoodFloorTexture(), roughness: 0.65 })
+        );
+        floor.position.set(0, -0.1, (frontZ + backZ) / 2);
+        floor.receiveShadow = true;
+        worldGroup.add(floor);
+
+        const kitchenFloor = new THREE.Mesh(
+          new THREE.BoxGeometry(halfW * 1.85, 0.04, 4.6),
+          new THREE.MeshStandardMaterial({ map: TextureFactory.getSubwayTileTexture(), roughness: 0.45 })
+        );
+        kitchenFloor.position.set(0, 0.01, -5.8);
+        kitchenFloor.receiveShadow = true;
+        worldGroup.add(kitchenFloor);
+
+        const backWall = new THREE.Mesh(
+          new THREE.BoxGeometry(halfW * 2, wallH, 0.3),
+          new THREE.MeshStandardMaterial({ map: TextureFactory.getSubwayTileTexture(), roughness: 0.45 })
+        );
+        backWall.position.set(0, wallH / 2, backZ);
+        backWall.receiveShadow = true;
+        worldGroup.add(backWall);
+
+        const hood = new THREE.Mesh(
+          new THREE.ConeGeometry(1.5, 1.05, 24),
+          new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.25, metalness: 0.85 })
+        );
+        hood.position.set(0, 3.15, backZ + 0.8);
+        worldGroup.add(hood);
+
+        const wallMat = new THREE.MeshStandardMaterial({ color: '#f7ead4', roughness: 0.8 });
+        const wainscotMat = new THREE.MeshStandardMaterial({ color: '#8c5832', roughness: 0.7 });
+        [-1, 1].forEach(side => {
+          const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, wallH, frontZ - backZ), wallMat);
+          sideWall.position.set(side * halfW, wallH / 2, (frontZ + backZ) / 2);
+          sideWall.receiveShadow = true;
+          worldGroup.add(sideWall);
+
+          const wainscot = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.15, frontZ - backZ), wainscotMat);
+          wainscot.position.set(side * halfW, 0.575, (frontZ + backZ) / 2);
+          worldGroup.add(wainscot);
+
+          [0.5, 5.2].forEach(wz => {
+            const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.55, 1.9), new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.6 }));
+            winFrame.position.set(side * (halfW - 0.1), 2.35, wz);
+            worldGroup.add(winFrame);
+
+            const curtain = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.7, 0.32), new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.8 }));
+            curtain.position.set(side * (halfW - 0.22), 2.35, wz - 0.9);
+            worldGroup.add(curtain);
+            dynamicProps.curtains.push(curtain);
+          });
+        });
+
+        const doorGap = 2.8;
+        const sideFrontW = (halfW * 2 - doorGap) / 2;
+        [-1, 1].forEach(side => {
+          const fw = new THREE.Mesh(new THREE.BoxGeometry(sideFrontW, wallH, 0.3), wallMat);
+          fw.position.set(side * (doorGap / 2 + sideFrontW / 2), wallH / 2, frontZ);
+          worldGroup.add(fw);
+        });
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorGap, 1.0, 0.3), wallMat);
+        lintel.position.set(0, wallH - 0.5, frontZ);
+        worldGroup.add(lintel);
+
+        if (neonSignSprite) worldGroup.remove(neonSignSprite);
+        const signTex = TextureFactory.createLabelTexture(State.restaurant.name || 'Ziya Lokantası', {
+          width: 512, height: 160, bg: '#1c1917', fg: '#ffedd5', border: '#fb923c', outline: '#ea580c', fontSize: 64
+        });
+        neonSignSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTex, transparent: true }));
+        neonSignSprite.scale.set(3.8, 1.2, 1);
+        neonSignSprite.position.set(0, 4.65, frontZ + 0.35);
+        worldGroup.add(neonSignSprite);
+
+        [[-4.0, 3.0], [4.0, 3.0], [0, -5.5]].forEach(([lx, lz]) => {
+          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 24), new THREE.MeshStandardMaterial({ color: '#1f2937' }));
+          cord.position.set(lx, 3.6, lz);
+          const shade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.35, 24), new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#d97706', emissiveIntensity: 0.45, roughness: 0.4 }));
+          shade.position.set(lx, 2.95, lz);
+          worldGroup.add(cord, shade);
+        });
+
+        const buildStationBox = (id, label, type, x, z, colorHex, w = 1.65, h = 1.05, d = 1.15, signOpts = {}) => {
+          const g = new THREE.Group();
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(w, h, d),
+            new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, metalness: 0.25 })
+          );
+          body.position.y = h / 2;
+          body.castShadow = true;
+          body.receiveShadow = true;
+          g.add(body);
+
+          const top = new THREE.Mesh(
+            new THREE.BoxGeometry(w + 0.08, 0.08, d + 0.08),
+            new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.25, metalness: 0.75 })
+          );
+          top.position.y = h + 0.04;
+          top.castShadow = true;
+          g.add(top);
+
+          const foodSlot = new THREE.Group();
+          foodSlot.position.set(0, h + 0.1, 0);
+          g.add(foodSlot);
+
+          addSignAbove(g, label, h + 0.72, 1.65, 0.52, signOpts);
+          g.position.set(x, 0, z);
+          worldGroup.add(g);
+
+          addCollider(x, z, w, d);
+          registerInteractable(id, label, type, body, new THREE.Vector3(x, h * 0.75, z), 2.8);
+          stationVisuals[id] = { group: g, foodSlot };
+        };
+
+        buildStationBox('pantry', 'Malzeme Reyonu', 'pantry', -5.0, -6.4, '#9a5b2c', 1.9, 1.2, 1.15, { bg: '#78350f', border: '#fbbf24' });
+        buildStationBox('chopping', 'Kesme Tahtası', 'chopping', -2.5, -6.4, '#c68b59', 1.65, 1.02, 1.15, { bg: '#92400e', border: '#34d399' });
+        buildStationBox('stove', 'Kazan / Ocak', 'stove', 0.0, -6.4, '#475569', 1.75, 1.05, 1.15, { bg: '#1e293b', border: '#38bdf8' });
+        buildStationBox('grill', 'Izgara / Mangal', 'grill', 2.5, -6.4, '#27272a', 1.75, 1.05, 1.15, { bg: '#292524', border: '#fb923c' });
+        buildStationBox('oven', 'Taş Fırın', 'oven', 5.0, -6.4, '#b45309', 1.85, 1.3, 1.2, { bg: '#7c2d12', border: '#fcd34d' });
+
+        buildStationBox('vending', 'Otomat', 'vending', -halfW + 0.9, -1.5, '#dc2626', 1.25, 1.9, 1.1, { bg: '#991b1b', border: '#fde047' });
+        buildStationBox('trash', 'Çöp Kutusu', 'trash', halfW - 0.9, -4.5, '#52525b', 0.95, 0.95, 0.95, { bg: '#3f3f46', border: '#f87171' });
+        buildStationBox('shop_counter', 'MAĞAZA', 'shop', halfW - 1.1, frontZ - 1.5, '#d97706', 1.8, 1.05, 1.15, { bg: '#9a3412', border: '#fde047' });
+
+        const tableCount = hasSalon3 ? 6 : (hasSalon2 ? 4 : 3);
+        const tablePositions = [
+          [-3.4, 1.6],
+          [0.0, 1.6],
+          [3.4, 1.6],
+          [-3.4, 5.2],
+          [3.4, 5.2],
+          [0.0, 5.2]
+        ];
+
+        State.sim.tables = [];
+        const hasCloth = State.restaurant.purchasedIds.includes('mob_lace_cloths');
+        const hasVelvet = State.restaurant.purchasedIds.includes('mob_velvet_chairs');
+
+        for (let i = 0; i < tableCount; i++) {
+          const [tx, tz] = tablePositions[i];
+          const tg = new THREE.Group();
+          const tableTop = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.05, 1.05, 0.1, 24),
+            new THREE.MeshStandardMaterial({ color: hasCloth ? '#fff1f2' : '#fef3c7', roughness: 0.65 })
+          );
+          tableTop.position.y = 0.85;
+          tableTop.castShadow = true;
+          tableTop.receiveShadow = true;
+
+          const leg = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.12, 0.2, 0.82, 24),
+            new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.7 })
+          );
+          leg.position.y = 0.42;
+          leg.castShadow = true;
+
+          const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.22, 24), new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.25 }));
+          vase.position.set(0, 1.0, 0);
+          const flower = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), new THREE.MeshStandardMaterial({ color: '#f43f5e', roughness: 0.6 }));
+          flower.position.set(0, 1.16, 0);
+          tg.add(tableTop, leg, vase, flower);
+
+          const chairMat = new THREE.MeshStandardMaterial({ color: hasVelvet ? '#9f1239' : '#854d0e', roughness: 0.65 });
+          [[-1.35, 0], [1.35, 0]].forEach(([cx, cz]) => {
+            const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 24), chairMat);
+            seat.position.set(cx, 0.52, cz);
+            seat.castShadow = true;
+            tg.add(seat);
+          });
+
+          addSignAbove(tg, `Masa ${i + 1}`, 1.65, 1.15, 0.38, { bg: '#0f766e', border: '#fde047', fontSize: 56 });
+          tg.position.set(tx, 0, tz);
+          worldGroup.add(tg);
+
+          addCollider(tx, tz, 1.7, 1.7);
+          registerInteractable(`table_${i}`, `Masa ${i + 1}`, 'table', tableTop, new THREE.Vector3(tx, 0.85, tz), 2.9);
+          State.sim.tables.push({
+            id: `table_${i}`,
+            number: i + 1,
+            x: tx,
+            z: tz,
+            seatX: tx,
+            seatZ: tz + 1.35,
+            customerId: null
+          });
+        }
+
+        worldGroup.add(decorGroup);
+        rebuildDecorProps(halfW, frontZ);
+        scene.add(worldGroup);
+      }
+
+      function rebuildDecorProps(halfW = 8.5, frontZ = 9.0) {
+        while (decorGroup.children.length > 0) decorGroup.remove(decorGroup.children[0]);
+        dynamicProps.plants.length = 0;
+        const pIds = State.restaurant.purchasedIds || [];
+        if (pIds.includes('dec_flower_pot')) {
+          [[-halfW + 0.9, 3.5], [halfW - 0.9, 3.5]].forEach(([px, pz]) => {
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.25, 0.5, 24), new THREE.MeshStandardMaterial({ color: '#c2410c', roughness: 0.7 }));
+            pot.position.set(px, 0.25, pz);
+            const bush = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 16), new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.75 }));
+            bush.position.set(px, 0.75, pz);
+            decorGroup.add(pot, bush);
+            dynamicProps.plants.push(bush);
+          });
+        }
+        if (pIds.includes('dec_rug')) {
+          const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.8), new THREE.MeshStandardMaterial({ color: '#be123c', roughness: 0.85 }));
+          rug.rotation.x = -Math.PI / 2;
+          rug.position.set(0, 0.015, 3.4);
+          decorGroup.add(rug);
+        }
+        if (pIds.includes('dec_chandelier')) {
+          const ch = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 16), new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#f59e0b', emissiveIntensity: 0.75 }));
+          ch.position.set(0, 3.35, 3.4);
+          decorGroup.add(ch);
+        }
+      }
+
+      function buildFirstPersonRig() {
+        if (firstPersonRig) camera.remove(firstPersonRig.root);
+        const root = new THREE.Group();
+        const coatMat = new THREE.MeshStandardMaterial({ color: State.profile.coatColor || '#7cc6fe', roughness: 0.7 });
+        const beakMat = new THREE.MeshStandardMaterial({ color: '#d4b82a', roughness: 0.35 });
+
+        const leftWing = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), coatMat);
+        leftWing.scale.set(1.3, 0.35, 0.8);
+        leftWing.position.set(-0.34, -0.34, -0.45);
+        leftWing.rotation.z = 0.25;
+
+        const rightWing = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), coatMat);
+        rightWing.scale.set(1.3, 0.35, 0.8);
+        rightWing.position.set(0.34, -0.34, -0.45);
+        rightWing.rotation.z = -0.25;
+
+        const beakTip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 24), beakMat);
+        beakTip.rotation.x = -Math.PI * 0.55;
+        beakTip.position.set(0, -0.38, -0.52);
+
+        const heldHolder = new THREE.Group();
+        heldHolder.position.set(0, -0.22, -0.68);
+
+        root.add(leftWing, rightWing, beakTip, heldHolder);
+        camera.add(root);
+        scene.add(camera);
+        firstPersonRig = { root, leftWing, rightWing, beakTip, heldHolder, currentHeldKey: '' };
+      }
+
+      function syncFirstPersonHeld(held) {
+        if (!firstPersonRig) return;
+        const key = held ? `${held.kind}_${held.recipeId || held.itemId || ''}_${held.state || ''}` : 'none';
+        if (firstPersonRig.currentHeldKey === key) return;
+        firstPersonRig.currentHeldKey = key;
+        while (firstPersonRig.heldHolder.children.length > 0) firstPersonRig.heldHolder.remove(firstPersonRig.heldHolder.children[0]);
+        if (held) {
+          const m = buildFoodOrItemMesh(held);
+          m.scale.setScalar(0.62);
+          firstPersonRig.heldHolder.add(m);
+        }
+      }
+
+      function syncRemoteBird() {
+        if (!State.remote.connected || !State.remote.profile) {
+          if (remoteBird) { scene.remove(remoteBird.group); remoteBird = null; }
+          return;
+        }
+        const p = State.remote.profile;
+        const sig = `${p.name}|${p.coatColor}|${p.hatId}|${p.hatColor}`;
+        if (!remoteBird || remoteBird.sig !== sig) {
+          if (remoteBird) scene.remove(remoteBird.group);
+          const model = createBudgieModel(p, { nameTag: p.name, emojiTag: '😊' });
+          scene.add(model.group);
+          remoteBird = { ...model, sig, heldKey: '' };
+        }
+        remoteBird.group.position.x = State.remote.pos.x;
+        remoteBird.group.position.z = State.remote.pos.z;
+        remoteBird.group.rotation.y = State.remote.yaw;
+        remoteBird.setEmoji(State.remote.emoji);
+
+        const hKey = State.remote.held ? `${State.remote.held.kind}_${State.remote.held.recipeId || State.remote.held.itemId || ''}_${State.remote.held.state || ''}` : 'none';
+        if (remoteBird.heldKey !== hKey) {
+          remoteBird.heldKey = hKey;
+          remoteBird.setHeldItem(State.remote.held);
+        }
+      }
+
+      function spawnParticles(pos, colorHex, count = 8, upward = true) {
+        const limit = State.settings.graphicsQuality === 'low' ? 3 : (State.settings.graphicsQuality === 'medium' ? 6 : count);
+        for (let i = 0; i < limit; i++) {
+          const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.055, 20, 16),
+            new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 })
+          );
+          mesh.position.copy(pos);
+          scene.add(mesh);
+          particles.push({
+            mesh,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: upward ? (0.8 + Math.random() * 1.2) : (-0.2 + Math.random() * 0.6),
+            vz: (Math.random() - 0.5) * 1.4,
+            life: 0.55 + Math.random() * 0.35
+          });
+        }
+      }
+
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            scene.remove(p.mesh);
+            particles.splice(i, 1);
+            continue;
+          }
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          p.mesh.material.opacity = Math.max(0, p.life);
+        }
+      }
+
+      function applyGraphicsQuality() {
+        const q = State.settings.graphicsQuality;
+        const pr = Math.min(window.devicePixelRatio || 1, q === 'high' ? 2 : 1.25);
+        renderer.setPixelRatio(pr);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = q !== 'low';
+        sunLight.castShadow = q === 'high';
+        TextureFactory.setMaxAnisotropy(q === 'high' ? 8 : 2);
+      }
+
+      function rebuildLabels() {
+        if (neonSignSprite) {
+          neonSignSprite.material.map = TextureFactory.createLabelTexture(State.restaurant.name || 'Ziya Lokantası', {
+            width: 512, height: 160, bg: '#1c1917', fg: '#ffedd5', border: '#fb923c', outline: '#ea580c', fontSize: 64
+          });
+          neonSignSprite.material.needsUpdate = true;
+        }
+      }
+
+      return {
+        scene, camera, renderer, interactables, colliders, stationVisuals, customerMeshes, dynamicProps,
+        buildEnvironment, rebuildDecorProps, buildFirstPersonRig, syncFirstPersonHeld, syncRemoteBird,
+        spawnParticles, updateParticles, applyGraphicsQuality, rebuildLabels,
+        getFirstPersonRig: () => firstPersonRig,
+        getRemoteBird: () => remoteBird
+      };
+    })();
+
+    window.addEventListener('resize', () => {
+      World.camera.aspect = window.innerWidth / window.innerHeight;
+      World.camera.updateProjectionMatrix();
+      World.renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 8. AĞ SİSTEMİ (PEERJS WEBRTC - UZAK CİHAZLAR İÇİN STUN + TURN DESTEKLİ)
+    // =========================================================================
+    const Network = (() => {
+      const RTC_CONFIG = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun3.l.google.com:19302' },
+          { urls: 'stun:global.stun.twilio.com:3478' },
+          {
+            urls: 'turn:openrelay.metered.ca:80',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
+        ],
+        iceCandidatePoolSize: 4
+      };
+
+      function generateCode() {
+        return String(Math.floor(100000 + Math.random() * 900000));
+      }
+
+      function cleanupPeer() {
+        try { if (State.net.mediaCall) State.net.mediaCall.close(); } catch (_) {}
+        try { if (State.net.conn) State.net.conn.close(); } catch (_) {}
+        try { if (State.net.peer) State.net.peer.destroy(); } catch (_) {}
+        State.net.conn = null;
+        State.net.peer = null;
+        State.net.mediaCall = null;
+        State.remote.connected = false;
+        State.remote.ready = false;
+        State.remote.profile = null;
+      }
+
+      function sendData(payload) {
+        if (State.net.conn && State.net.conn.open) {
+          try { State.net.conn.send(payload); } catch (_) {}
+        }
+      }
+
+      function hostRoom(code = null) {
+        Sound.unlock();
+        cleanupPeer();
+        const roomCode = code || generateCode();
+        State.net.role = 'host';
+        State.net.roomCode = roomCode;
+        document.getElementById('lobby-room-code').textContent = roomCode;
+        document.getElementById('lobby-code-box').style.display = 'flex';
+        document.getElementById('lobby-status-text').textContent = 'Sunucuya bağlanılıyor…';
+
+        const peer = new Peer('irmak-' + roomCode, { config: RTC_CONFIG, debug: 0 });
+        State.net.peer = peer;
+
+        const timeout = setTimeout(() => {
+          if (!peer.open) {
+            showToast('Zaman aşımı: Sunucuya bağlanılamadı.');
+          }
+        }, 14000);
+
+        peer.on('open', () => {
+          clearTimeout(timeout);
+          document.getElementById('lobby-status-text').textContent = 'Oda kuruldu! Kodu arkadaşına gönder.';
+          setScreen('lobby');
+          renderLobbyUI();
+        });
+
+        peer.on('connection', (conn) => {
+          if (State.remote.connected) {
+            conn.on('open', () => {
+              conn.send({ type: 'error', message: 'Oda dolu' });
+              setTimeout(() => conn.close(), 300);
+            });
+            return;
+          }
+
+          State.net.conn = conn;
+          State.remote.connected = true;
+          State.remote.ready = false;
+          if (!State.remote.profile) {
+            State.remote.profile = { name: 'Arkadaş Kuş', coatColor: '#facc15', hatId: 'none', hatColor: '#ffffff' };
+          }
+
+          conn.on('open', () => {
+            showToast('2. oyuncu odaya bağlandı!');
+            sendData({
+              type: 'welcome',
+              restaurantName: State.restaurant.name,
+              profile: State.profile,
+              inGame: State.sim.running
+            });
+            pushSystemChat(`${State.remote.profile.name} odaya katıldı`);
+            renderLobbyUI();
+          });
+
+          conn.on('data', (msg) => handleGuestMessage(msg));
+          conn.on('close', () => onConnectionLost());
+          conn.on('error', () => onConnectionLost());
+        });
+
+        peer.on('call', (call) => {
+          State.net.mediaCall = call;
+          if (State.net.localStream) call.answer(State.net.localStream);
+          else call.answer();
+          call.on('stream', (remoteStream) => attachRemoteAudio(remoteStream));
+        });
+
+        peer.on('error', (err) => {
+          clearTimeout(timeout);
+          if (err && err.type === 'unavailable-id') {
+            hostRoom(generateCode());
+          } else {
+            showToast('Ağ hatası: ' + (err && err.type ? err.type : 'Bağlantı sorunu'));
+          }
+        });
+      }
+
+      function joinRoom(code, onStatus) {
+        Sound.unlock();
+        cleanupPeer();
+        const cleanCode = String(code || '').trim();
+        if (cleanCode.length !== 6) {
+          if (onStatus) onStatus('Lütfen 6 haneli oda kodunu girin.');
+          return;
+        }
+        State.net.role = 'guest';
+        State.net.roomCode = cleanCode;
+        if (onStatus) onStatus('Sunucuya bağlanılıyor…');
+
+        const guestPeerId = 'irmak-g-' + Math.random().toString(36).slice(2, 9);
+        const peer = new Peer(guestPeerId, { config: RTC_CONFIG, debug: 0 });
+        State.net.peer = peer;
+
+        let connectedOk = false;
+        const timeout = setTimeout(() => {
+          if (!connectedOk) {
+            if (onStatus) onStatus('Zaman aşımı: Oda bulunamadı veya ağ engelledi.');
+            cleanupPeer();
+          }
+        }, 14000);
+
+        peer.on('open', () => {
+          if (onStatus) onStatus('Odaya bağlanılıyor…');
+          const conn = peer.connect('irmak-' + cleanCode, { reliable: true });
+          State.net.conn = conn;
+
+          conn.on('open', () => {
+            connectedOk = true;
+            clearTimeout(timeout);
+            State.remote.connected = true;
+            conn.send({ type: 'profile', profile: State.profile });
+            if (State.net.micOn && State.net.localStream) {
+              startMediaCall('irmak-' + cleanCode);
+            }
+          });
+
+          conn.on('data', (msg) => handleHostMessage(msg, onStatus));
+          conn.on('close', () => {
+            if (!connectedOk) { if (onStatus) onStatus('Oda bulunamadı'); }
+            else onConnectionLost();
+          });
+          conn.on('error', () => {
+            if (!connectedOk) { if (onStatus) onStatus('Bağlantı koptu'); }
+            else onConnectionLost();
+          });
+        });
+
+        peer.on('call', (call) => {
+          State.net.mediaCall = call;
+          if (State.net.localStream) call.answer(State.net.localStream);
+          else call.answer();
+          call.on('stream', (remoteStream) => attachRemoteAudio(remoteStream));
+        });
+
+        peer.on('error', (err) => {
+          clearTimeout(timeout);
+          if (err && err.type === 'peer-unavailable') {
+            if (onStatus) onStatus('Oda bulunamadı');
+          } else {
+            if (onStatus) onStatus('Bağlantı koptu');
+          }
+        });
+      }
+
+      function startMediaCall(targetPeerId) {
+        if (!State.net.peer || !State.net.localStream) return;
+        try {
+          const call = State.net.peer.call(targetPeerId, State.net.localStream);
+          State.net.mediaCall = call;
+          call.on('stream', (remoteStream) => attachRemoteAudio(remoteStream));
+        } catch (_) {}
+      }
+
+      function attachRemoteAudio(stream) {
+        let audioEl = document.getElementById('remote-voice-audio');
+        if (!audioEl) {
+          audioEl = document.createElement('audio');
+          audioEl.id = 'remote-voice-audio';
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          document.body.appendChild(audioEl);
+        }
+        audioEl.srcObject = stream;
+        audioEl.muted = State.net.voiceMuted || State.settings.muted;
+        audioEl.play().catch(() => {});
+      }
+
+      function toggleMic() {
+        Sound.unlock();
+        if (State.net.micOn) {
+          if (State.net.localStream) {
+            State.net.localStream.getTracks().forEach(t => t.stop());
+            State.net.localStream = null;
+          }
+          State.net.micOn = false;
+          updateMicButtonUI();
+          showToast('Mikrofon kapatıldı');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Mikrofon izni verilmedi');
+          return;
+        }
+        navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        }).then(stream => {
+          State.net.localStream = stream;
+          State.net.micOn = true;
+          updateMicButtonUI();
+          showToast('Mikrofon açıldı');
+          if (State.remote.connected && State.net.peer) {
+            const targetId = State.net.role === 'host' && State.net.conn ? State.net.conn.peer : ('irmak-' + State.net.roomCode);
+            startMediaCall(targetId);
+          }
+        }).catch(() => {
+          showToast('Mikrofon izni verilmedi');
+        });
+      }
+
+      function updateMicButtonUI() {
+        const btn = document.getElementById('btn-mic');
+        btn.classList.toggle('active-mic', State.net.micOn);
+      }
+
+      function handleGuestMessage(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'profile' && msg.profile) {
+          State.remote.profile = { ...State.remote.profile, ...msg.profile };
+          renderLobbyUI();
+        } else if (msg.type === 'ready') {
+          State.remote.ready = !!msg.ready;
+          renderLobbyUI();
+          if (State.remote.ready && State.screen === 'lobby') {
+            triggerCountdownAndStart();
+          }
+        } else if (msg.type === 'input') {
+          const dt = 0.055;
+          const speed = State.restaurant.purchasedIds.includes('eq_boots') ? 5.6 : 4.5;
+          const mx = Number(msg.mx) || 0;
+          const mz = Number(msg.mz) || 0;
+          const yaw = Number(msg.yaw) || 0;
+          const forwardX = Math.sin(yaw);
+          const forwardZ = Math.cos(yaw);
+          const rightX = Math.cos(yaw);
+          const rightZ = -Math.sin(yaw);
+          const vx = (forwardX * mz + rightX * mx) * speed * dt;
+          const vz = (forwardZ * mz + rightZ * mx) * speed * dt;
+          const nextPos = resolveCollision(State.remote.targetPos.x + vx, State.remote.targetPos.z + vz);
+          State.remote.targetPos.set(nextPos.x, 0, nextPos.z);
+          State.remote.targetYaw = yaw;
+          if (Math.hypot(mx, mz) > 0.08) State.remote.walkPhase += dt * 2.2;
+
+          if (msg.drop) State.remote.held = null;
+          if (msg.action && msg.targetId) {
+            processActionForActor('remote', msg.targetId, msg.recipeId || null, msg.vItemId || null);
+          }
+        } else if (msg.type === 'chat') {
+          const senderName = (State.remote.profile && State.remote.profile.name) || 'Arkadaş';
+          const senderCol = (State.remote.profile && State.remote.profile.coatColor) || '#facc15';
+          addChatMessage(senderName, senderCol, String(msg.text || '').slice(0, 80), false);
+        } else if (msg.type === 'emoji') {
+          const em = String(msg.emoji || '');
+          State.remote.emoji = em;
+          State.remote.emojiTimer = 3.0;
+          Sound.emoji();
+          sendData({ type: 'remote_emoji', emoji: em });
+        } else if (msg.type === 'buy') {
+          handlePurchaseRequest(msg.itemId, true);
+        }
+      }
+
+      function handleHostMessage(msg, onJoinStatus) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'error') {
+          if (onJoinStatus) onJoinStatus(msg.message || 'Bağlantı reddedildi');
+          showToast(msg.message || 'Bağlantı hatası');
+          return;
+        }
+        if (msg.type === 'welcome') {
+          if (msg.profile) State.remote.profile = msg.profile;
+          State.restaurant.name = msg.restaurantName || 'Ziya Lokantası';
+          document.getElementById('lobby-rest-name').textContent = State.restaurant.name;
+          document.getElementById('lobby-code-box').style.display = 'none';
+          document.getElementById('lobby-status-text').textContent = `${State.restaurant.name}'na katıldın!`;
+          if (onJoinStatus) onJoinStatus(`${State.restaurant.name}'na katıldın!`);
+          showToast(`${State.restaurant.name}'na katıldın!`);
+          closeSheet();
+          setScreen('lobby');
+          renderLobbyUI();
+          if (msg.inGame) {
+            setScreen('play');
+            World.buildEnvironment();
+            World.buildFirstPersonRig();
+          }
+        } else if (msg.type === 'host_profile' && msg.profile) {
+          State.remote.profile = msg.profile;
+          renderLobbyUI();
+        } else if (msg.type === 'countdown') {
+          runCountdownVisual(msg.count, () => {
+            setScreen('play');
+            World.buildEnvironment();
+            World.buildFirstPersonRig();
+          });
+        } else if (msg.type === 'start_game') {
+          setScreen('play');
+          World.buildEnvironment();
+          World.buildFirstPersonRig();
+        } else if (msg.type === 'state_sync') {
+          applyHostStateToGuest(msg);
+        } else if (msg.type === 'chat') {
+          pushLocalChatEntry(msg.entry);
+        } else if (msg.type === 'remote_emoji') {
+          State.remote.emoji = msg.emoji;
+          State.remote.emojiTimer = 3.0;
+          Sound.emoji();
+        } else if (msg.type === 'toast') {
+          showToast(msg.text || '');
+        }
+      }
+
+      function applyHostStateToGuest(msg) {
+        if (msg.restaurant) {
+          const prevExp = State.restaurant.purchasedIds.join(',');
+          State.restaurant = { ...State.restaurant, ...msg.restaurant };
+          if (prevExp !== State.restaurant.purchasedIds.join(',')) World.buildEnvironment();
+        }
+        if (msg.customers) State.sim.customers = msg.customers;
+        if (msg.stations) State.sim.stations = msg.stations;
+        if (msg.combo !== undefined) State.sim.combo = msg.combo;
+        if (msg.guestHeld !== undefined) State.player.held = msg.guestHeld;
+        if (msg.hostPose) {
+          State.remote.targetPos.set(msg.hostPose.x, 0, msg.hostPose.z);
+          State.remote.targetYaw = msg.hostPose.yaw;
+          State.remote.held = msg.hostHeld || null;
+          if (msg.hostEmoji) {
+            State.remote.emoji = msg.hostEmoji;
+            State.remote.emojiTimer = 3.0;
+          }
+        }
+        syncStationVisuals();
+        syncCustomerMeshes();
+        renderHudAll();
+      }
+
+      function onConnectionLost() {
+        if (!State.remote.connected && State.net.role === null) return;
+        State.remote.connected = false;
+        State.remote.ready = false;
+        if (State.screen === 'play' || State.screen === 'lobby') {
+          document.getElementById('disconnect-modal').classList.add('open');
+        }
+      }
+
+      return { hostRoom, joinRoom, sendData, cleanupPeer, toggleMic, updateMicButtonUI };
+    })();
+
+    // =========================================================================
+    // 9. SOHBET, EMOJİ VE MAĞAZA
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, dur = 2300) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.remove('show'), dur);
+    }
+
+    function setScreen(name) {
+      State.previousScreen = State.screen;
+      State.screen = name;
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + name);
+      if (target) target.classList.add('active');
+
+      const showCross = (name === 'play' && State.settings.crosshair);
+      document.getElementById('crosshair').style.display = showCross ? 'block' : 'none';
+      if (!showCross) document.getElementById('target-label').style.display = 'none';
+
+      if (name === 'custom') syncCustomUI();
+      else if (name === 'lobby') renderLobbyUI();
+      else if (name === 'play') {
+        applyJoystickSide();
+        renderHudAll();
+      }
+    }
+
+    function openSheet(title, buildFn) {
+      document.getElementById('sheet-title').textContent = title;
+      const body = document.getElementById('sheet-body');
+      body.innerHTML = '';
+      buildFn(body);
+      document.getElementById('sheet').classList.add('open');
+    }
+
+    function closeSheet() {
+      document.getElementById('sheet').classList.remove('open');
+    }
+
+    document.getElementById('sheet-close').addEventListener('click', () => {
+      Sound.unlock();
+      closeSheet();
+    });
+
+    function addChatMessage(sender, color, text, isSystem = false) {
+      const entry = {
+        sender: String(sender || 'Sistem').slice(0, 16),
+        color: color || '#fde047',
+        text: String(text || '').slice(0, 80),
+        isSystem
+      };
+      pushLocalChatEntry(entry);
+      if (State.net.role === 'host') Network.sendData({ type: 'chat', entry });
+    }
+
+    function pushLocalChatEntry(entry) {
+      State.sim.chatMessages.push(entry);
+      if (State.sim.chatMessages.length > 24) State.sim.chatMessages.shift();
+      if (!entry.isSystem) Sound.msg();
+      if (State.screen === 'play') {
+        State.sim.unreadChat++;
+        updateChatBadge();
+      }
+      renderChatFeed();
+    }
+
+    function pushSystemChat(text) {
+      addChatMessage('Lokanta', '#38bdf8', text, true);
+    }
+
+    function renderChatFeed() {
+      const feed = document.getElementById('chat-feed');
+      const last6 = State.sim.chatMessages.slice(-6);
+      feed.innerHTML = last6.map(m => m.isSystem
+        ? `<div class="chat-line" style="color:#93c5fd;">• ${escapeHtml(m.text)}</div>`
+        : `<div class="chat-line"><span style="color:${escapeHtml(m.color)};font-weight:800;">${escapeHtml(m.sender)}:</span> ${escapeHtml(m.text)}</div>`
+      ).join('');
+    }
+
+    function updateChatBadge() {
+      const badge = document.getElementById('chat-badge');
+      if (State.sim.unreadChat > 0) {
+        badge.style.display = 'flex';
+        badge.textContent = String(Math.min(99, State.sim.unreadChat));
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    function openChatModal() {
+      Sound.unlock();
+      State.sim.unreadChat = 0;
+      updateChatBadge();
+      openSheet('Sohbet', (body) => {
+        const list = document.createElement('div');
+        list.style.cssText = 'display:flex;flex-direction:column;gap:5px;max-height:42vh;overflow-y:auto;background:#fff;padding:8px;border-radius:14px;border:2px solid #e5cfa8;';
+        const msgs = State.sim.chatMessages.slice(-12);
+        list.innerHTML = msgs.length
+          ? msgs.map(m => `<div><strong style="color:${escapeHtml(m.color)};">${escapeHtml(m.sender)}:</strong> ${escapeHtml(m.text)}</div>`).join('')
+          : '<div style="color:#6b7280;font-size:13px;">Henüz mesaj yok.</div>';
+
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:6px;margin-top:6px;';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 80;
+        input.placeholder = 'Mesaj yaz (en fazla 80 karakter)...';
+        input.style.cssText = 'flex:1;height:48px;border-radius:13px;border:2px solid #d5b482;padding:0 12px;font-family:var(--font-main);font-size:14px;';
+
+        const sendBtn = document.createElement('button');
+        sendBtn.type = 'button';
+        sendBtn.className = 'btn-3d btn-teal';
+        sendBtn.textContent = 'Gönder';
+        sendBtn.style.cssText = 'height:48px;padding:0 14px;font-size:14px;';
+
+        const doSend = () => {
+          const txt = input.value.trim();
+          if (!txt) return;
+          input.value = '';
+          if (State.net.role === 'guest') {
+            Network.sendData({ type: 'chat', text: txt });
+            pushLocalChatEntry({ sender: State.profile.name, color: State.profile.coatColor, text: txt, isSystem: false });
+          } else {
+            addChatMessage(State.profile.name, State.profile.coatColor, txt, false);
+          }
+          openChatModal();
+        };
+
+        sendBtn.addEventListener('click', doSend);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSend(); });
+        row.append(input, sendBtn);
+        body.append(list, row);
+        setTimeout(() => input.focus(), 50);
+      });
+    }
+
+    function openEmojiModal() {
+      Sound.unlock();
+      const emojis = ['😊', '😂', '❤️', '🔥', '👏', '🎉', '🍕', '☕', '⚡', '😍', '🙏', '🥳'];
+      openSheet('Emoji Tepkisi', (body) => {
+        const grid = document.createElement('div');
+        grid.className = 'emoji-grid';
+        emojis.forEach(em => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'emoji-btn';
+          btn.textContent = em;
+          btn.addEventListener('click', () => {
+            State.player.emoji = em;
+            State.player.emojiTimer = 3.0;
+            Sound.emoji();
+            if (State.net.role === 'guest') Network.sendData({ type: 'emoji', emoji: em });
+            else if (State.net.role === 'host') Network.sendData({ type: 'remote_emoji', emoji: em });
+            closeSheet();
+          });
+          grid.appendChild(btn);
+        });
+        body.appendChild(grid);
+      });
+    }
+
+    let activeShopTab = 'expansion';
+
+    function getUnlockedRecipes() {
+      const packs = new Set(State.restaurant.unlockedPacks || ['starter']);
+      return RECIPES.filter(r => packs.has(r.pack));
+    }
+
+    function computeStyleScore() {
+      let score = 10;
+      (State.restaurant.purchasedIds || []).forEach(id => {
+        const it = SHOP_ITEMS.find(s => s.id === id);
+        if (it && it.styleGain) score += it.styleGain;
+      });
+      State.restaurant.styleScore = score;
+      return score;
+    }
+
+    function handlePurchaseRequest(itemId, fromGuest = false) {
+      if (State.net.role === 'guest' && !fromGuest) {
+        Network.sendData({ type: 'buy', itemId });
+        showToast('Satın alma isteği gönderildi...');
+        return;
+      }
+      const item = SHOP_ITEMS.find(s => s.id === itemId);
+      if (!item) return;
+      if (State.restaurant.purchasedIds.includes(item.id)) {
+        showToast('Bu ürün zaten alındı.');
+        return;
+      }
+      if (State.restaurant.coins < item.price) {
+        const msg = 'Yeterli altın yok!';
+        showToast(msg);
+        if (fromGuest) Network.sendData({ type: 'toast', text: msg });
+        return;
+      }
+      State.restaurant.coins -= item.price;
+      State.restaurant.purchasedIds.push(item.id);
+      if (item.type === 'recipePack' && item.packId && !State.restaurant.unlockedPacks.includes(item.packId)) {
+        State.restaurant.unlockedPacks.push(item.packId);
+      }
+      if (item.type === 'hat' && item.hatId) {
+        if (!State.restaurant.unlockedHats.includes(item.hatId)) State.restaurant.unlockedHats.push(item.hatId);
+        State.profile.hatId = item.hatId;
+        Storage.saveProfile(State.profile);
+      }
+      computeStyleScore();
+      Sound.buy();
+      Sound.vibrate(25);
+      saveActiveSlot(true);
+      const okMsg = `${item.name} alındı!`;
+      showToast(okMsg);
+      if (fromGuest) Network.sendData({ type: 'toast', text: okMsg });
+      if (State.screen === 'play') {
+        World.buildEnvironment();
+        World.buildFirstPersonRig();
+      }
+      renderHudAll();
+      if (document.getElementById('sheet').classList.contains('open')) openShopModal();
+    }
+
+    function openShopModal() {
+      Sound.unlock();
+      const tabs = [
+        { id: 'expansion', label: '🏗️ Genişletme' },
+        { id: 'equipment', label: '⚙️ Ekipman' },
+        { id: 'furniture', label: '🪑 Mobilya' },
+        { id: 'decor', label: '🌸 Dekor' },
+        { id: 'recipes', label: '📖 Tarifler' },
+        { id: 'staff', label: '🐦 Personel' },
+        { id: 'hats', label: '🎩 Şapkalar' }
+      ];
+      openSheet(`Mağaza · 🪙 ${State.restaurant.coins}`, (body) => {
+        const tabBar = document.createElement('div');
+        tabBar.className = 'tabs-bar';
+        tabs.forEach(t => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tab-pill' + (activeShopTab === t.id ? ' active' : '');
+          b.textContent = t.label;
+          b.addEventListener('click', () => { activeShopTab = t.id; openShopModal(); });
+          tabBar.appendChild(b);
+        });
+        body.appendChild(tabBar);
+
+        SHOP_ITEMS.filter(s => s.tab === activeShopTab).forEach(it => {
+          const owned = State.restaurant.purchasedIds.includes(it.id);
+          const canAfford = State.restaurant.coins >= it.price;
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          row.innerHTML = `<div style="flex:1;"><div style="font-weight:800;font-size:15px;">${escapeHtml(it.name)}</div><div style="font-size:12px;color:var(--muted);font-weight:600;">${escapeHtml(it.desc)} · ✨+${it.styleGain}</div></div>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-3d ' + (owned ? 'btn-slate' : (canAfford ? 'btn-gold' : 'btn-orange'));
+          btn.style.cssText = 'min-height:48px;padding:6px 12px;font-size:13px;';
+          btn.textContent = owned ? 'Alındı' : `🪙 ${it.price}`;
+          btn.disabled = owned || (!canAfford && State.net.role !== 'guest');
+          btn.addEventListener('click', () => handlePurchaseRequest(it.id, false));
+          row.appendChild(btn);
+          body.appendChild(row);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 10. İSTASYONLAR, TARİF SEÇİMİ, OTOMAT VE MÜŞTERİ SİMÜLASYONU
+    // =========================================================================
+    function resolveCollision(x, z) {
+      const boundX = 7.6;
+      const minZ = -5.1;
+      const maxZ = 8.2;
+      let rx = Math.max(-boundX, Math.min(boundX, x));
+      let rz = Math.max(minZ, Math.min(maxZ, z));
+      const pad = 0.42;
+      for (const c of World.colliders) {
+        if (rx > c.minX - pad && rx < c.maxX + pad && rz > c.minZ - pad && rz < c.maxZ + pad) {
+          const dLeft = Math.abs(rx - (c.minX - pad));
+          const dRight = Math.abs((c.maxX + pad) - rx);
+          const dTop = Math.abs(rz - (c.minZ - pad));
+          const dBot = Math.abs((c.maxZ + pad) - rz);
+          const minD = Math.min(dLeft, dRight, dTop, dBot);
+          if (minD === dLeft) rx = c.minX - pad;
+          else if (minD === dRight) rx = c.maxX + pad;
+          else if (minD === dTop) rz = c.minZ - pad;
+          else rz = c.maxZ + pad;
+        }
+      }
+      return { x: rx, z: rz };
+    }
+
+    function openRecipePicker() {
+      const recipes = getUnlockedRecipes();
+      openSheet('Malzeme Seç (Tarifler)', (body) => {
+        recipes.forEach(rec => {
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          row.innerHTML = `<div><div style="font-weight:800;font-size:15px;">${rec.emoji} ${escapeHtml(rec.name)} <span style="font-size:12px;color:var(--teal-dark);">(${escapeHtml(rec.cat)})</span></div><div style="font-size:12px;color:var(--muted);font-weight:600;">${escapeHtml(rec.ingText)}</div></div>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-3d btn-green';
+          btn.style.cssText = 'min-height:48px;padding:6px 12px;font-size:13px;';
+          btn.textContent = 'Al';
+          btn.addEventListener('click', () => {
+            closeSheet();
+            if (State.net.role === 'guest') {
+              Network.sendData({ type: 'input', mx: 0, mz: 0, yaw: State.player.yaw, action: true, drop: false, targetId: 'pantry', recipeId: rec.id });
+            } else {
+              giveRecipeIngredientToActor('host', rec.id);
+            }
+          });
+          row.appendChild(btn);
+          body.appendChild(row);
+        });
+      });
+    }
+
+    function openVendingPicker() {
+      openSheet(`Otomat · 🪙 ${State.restaurant.coins}`, (body) => {
+        VENDING_ITEMS.forEach(v => {
+          const stock = State.restaurant.vendingStock[v.id] ?? 0;
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          row.innerHTML = `<div><div style="font-weight:800;font-size:15px;">${v.emoji} ${escapeHtml(v.name)}</div><div style="font-size:12px;color:${stock > 0 ? 'var(--muted)' : '#dc2626'};font-weight:700;">Stok: ${stock}/${v.stockMax} · 🪙 ${v.price}</div></div>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-3d ' + (stock > 0 ? 'btn-teal' : 'btn-orange');
+          btn.style.cssText = 'min-height:48px;padding:6px 12px;font-size:13px;';
+          btn.textContent = stock > 0 ? 'Al' : 'Doldur (🪙15)';
+          btn.addEventListener('click', () => {
+            closeSheet();
+            if (State.net.role === 'guest') {
+              Network.sendData({ type: 'input', mx: 0, mz: 0, yaw: State.player.yaw, action: true, drop: false, targetId: 'vending', vItemId: v.id });
+            } else {
+              handleVendingForActor('host', v.id);
+            }
+          });
+          row.appendChild(btn);
+          body.appendChild(row);
+        });
+      });
+    }
+
+    function giveRecipeIngredientToActor(actor, recipeId) {
+      const rec = RECIPES.find(r => r.id === recipeId) || RECIPES[0];
+      const itemObj = {
+        kind: 'raw', recipeId: rec.id, stepIndex: 0,
+        label: rec.name, emoji: rec.emoji, color: rec.color, vessel: rec.vessel, quality: 'İyi'
+      };
+      if (actor === 'host') State.player.held = itemObj;
+      else State.remote.held = itemObj;
+      Sound.chop();
+      Sound.vibrate(15);
+      if (State.sim.tutorialStep === 0) State.sim.tutorialStep = 1;
+      renderHudAll();
+    }
+
+    function handleVendingForActor(actor, vItemId) {
+      const v = VENDING_ITEMS.find(x => x.id === vItemId) || VENDING_ITEMS[0];
+      const curStock = State.restaurant.vendingStock[v.id] ?? 0;
+      if (curStock <= 0) {
+        if (State.restaurant.coins >= 15) {
+          State.restaurant.coins -= 15;
+          State.restaurant.vendingStock[v.id] = v.stockMax;
+          Sound.buy();
+          showToast(`${v.name} stoğu dolduruldu!`);
+        } else {
+          showToast('Stok doldurmak için 15 altın gerekli.');
+        }
+        return;
+      }
+      State.restaurant.vendingStock[v.id] = curStock - 1;
+      const itemObj = {
+        kind: 'dish', isVending: true, vItemId: v.id,
+        label: v.name, emoji: v.emoji, color: v.color, vessel: 'cup', quality: 'Mükemmel'
+      };
+      if (actor === 'host') State.player.held = itemObj;
+      else State.remote.held = itemObj;
+      Sound.dropVend();
+      Sound.vibrate(15);
+      renderHudAll();
+    }
+
+    function processActionForActor(actor, targetId, recipeId = null, vItemId = null) {
+      const inter = World.interactables.find(x => x.id === targetId);
+      if (!inter) return;
+
+      const actorPos = actor === 'host'
+        ? new THREE.Vector3(State.player.pos.x, inter.pos.y, State.player.pos.z)
+        : new THREE.Vector3(State.remote.targetPos.x, inter.pos.y, State.remote.targetPos.z);
+
+      if (actorPos.distanceTo(inter.pos) > inter.radius + 1.25) return;
+
+      const held = actor === 'host' ? State.player.held : State.remote.held;
+      const setHeld = (val) => {
+        if (actor === 'host') State.player.held = val;
+        else State.remote.held = val;
+      };
+
+      if (inter.type === 'shop') {
+        if (actor === 'host') openShopModal();
+        else Network.sendData({ type: 'toast', text: 'Mağazayı açmak için 🛒 butonuna dokun.' });
+        return;
+      }
+      if (inter.type === 'pantry') {
+        if (held) { showToast('Önce elindekini bırak veya servis et.'); return; }
+        if (recipeId) giveRecipeIngredientToActor(actor, recipeId);
+        else if (actor === 'host') openRecipePicker();
+        return;
+      }
+      if (inter.type === 'vending') {
+        if (held) { showToast('Önce elindekini bırak.'); return; }
+        if (vItemId) handleVendingForActor(actor, vItemId);
+        else if (actor === 'host') openVendingPicker();
+        return;
+      }
+      if (inter.type === 'trash') {
+        if (held) {
+          setHeld(null);
+          Sound.dropVend();
+          World.spawnParticles(inter.pos, '#71717a', 6, false);
+          renderHudAll();
+        }
+        return;
+      }
+      if (['chopping', 'stove', 'grill', 'oven'].includes(inter.type)) {
+        let st = State.sim.stations[inter.id];
+        if (!st) st = State.sim.stations[inter.id] = { item: null, progress: 0, state: 'idle', flipped: false };
+
+        if (!held && st.item && (st.state === 'ready' || st.state === 'burnt')) {
+          const rec = RECIPES.find(r => r.id === st.item.recipeId);
+          const nextStepIdx = (st.item.stepIndex || 0) + 1;
+          const isFinished = !rec || nextStepIdx >= rec.steps.length;
+          setHeld({
+            kind: isFinished ? 'dish' : 'cooked',
+            recipeId: st.item.recipeId,
+            stepIndex: nextStepIdx,
+            label: st.item.label,
+            emoji: st.item.emoji,
+            color: st.item.color,
+            vessel: rec ? rec.vessel : 'plate',
+            quality: st.state === 'burnt' ? 'Yanık' : (st.flipped ? 'Mükemmel' : 'İyi'),
+            state: st.state
+          });
+          st.item = null; st.progress = 0; st.state = 'idle'; st.flipped = false;
+          Sound.bell();
+          if (State.sim.tutorialStep === 2) State.sim.tutorialStep = 3;
+          syncStationVisuals();
+          renderHudAll();
+          return;
+        }
+
+        if (inter.type === 'grill' && st.item && st.state === 'working' && st.progress >= 0.45 && !st.flipped) {
+          st.flipped = true;
+          Sound.sizzle();
+          World.spawnParticles(inter.pos, '#fb923c', 7, true);
+          syncStationVisuals();
+          return;
+        }
+
+        if (held && !st.item && held.kind !== 'dish') {
+          const rec = RECIPES.find(r => r.id === held.recipeId);
+          const neededStep = rec ? rec.steps[held.stepIndex || 0] : inter.type;
+          if (neededStep !== inter.type && inter.type !== 'chopping') {
+            const stepNames = { prep: 'Kesme Tahtası', pot: 'Kazan / Ocak', grill: 'Izgara / Mangal', oven: 'Taş Fırın' };
+            showToast(`Bu adım için "${stepNames[neededStep] || neededStep}" kullanmalısın!`);
+            return;
+          }
+          st.item = { ...held };
+          st.progress = 0;
+          st.state = 'working';
+          st.flipped = false;
+          setHeld(null);
+          Sound.sizzle();
+          World.spawnParticles(inter.pos, '#fde047', 6, true);
+          if (State.sim.tutorialStep === 1) State.sim.tutorialStep = 2;
+          syncStationVisuals();
+          renderHudAll();
+        }
+        return;
+      }
+
+      if (inter.type === 'table') {
+        const tbl = State.sim.tables.find(t => t.id === inter.id);
+        if (!tbl || !tbl.customerId) return;
+        const cust = State.sim.customers.find(c => c.id === tbl.customerId);
+        if (!cust || cust.state !== 'seated') return;
+
+        if (held && held.kind === 'dish') {
+          const matchesRecipe = !cust.isVending && held.recipeId === cust.recipeId;
+          const matchesVending = cust.isVending && held.vItemId === cust.vItemId;
+          if ((matchesRecipe || matchesVending) && held.quality !== 'Yanık') {
+            setHeld(null);
+            cust.state = 'eating';
+            cust.eatTimer = 2.2;
+            const basePrice = cust.isVending
+              ? ((VENDING_ITEMS.find(v => v.id === cust.vItemId) || {}).price || 18)
+              : ((RECIPES.find(r => r.id === cust.recipeId) || {}).price || 35);
+            const speedBonus = Math.max(0, Math.round((cust.patience / cust.maxPatience) * 14));
+            const styleBonus = Math.floor(computeStyleScore() * 0.25);
+            const qualityBonus = held.quality === 'Mükemmel' ? 10 : 4;
+            State.sim.combo = Math.min(8, State.sim.combo + 1);
+            const earned = Math.round((basePrice + speedBonus + styleBonus + qualityBonus) * (1 + (State.sim.combo - 1) * 0.12));
+
+            State.restaurant.coins += earned;
+            State.restaurant.totalEarned += earned;
+            State.restaurant.servedCount += 1;
+            State.restaurant.xp += 25;
+            if (State.restaurant.xp >= State.restaurant.level * 100) {
+              State.restaurant.xp -= State.restaurant.level * 100;
+              State.restaurant.level += 1;
+              showToast(`🎉 Lokanta Seviye ${State.restaurant.level} oldu!`);
+            }
+            if (State.sim.tutorialStep === 3) State.sim.tutorialStep = 4;
+            Sound.coin();
+            Sound.vibrate(25);
+            World.spawnParticles(inter.pos, '#facc15', 10, true);
+            showToast(`+${earned} 🪙 bahşiş! (Kombo x${State.sim.combo})`);
+            saveActiveSlot(false);
+            renderHudAll();
+          } else {
+            showToast(held.quality === 'Yanık' ? 'Yanık yemek servis edilmez! Çöpe at.' : 'Bu müşterinin siparişi bu değil!');
+          }
+        }
+      }
+    }
+
+    function syncStationVisuals() {
+      Object.entries(World.stationVisuals).forEach(([id, vis]) => {
+        while (vis.foodSlot.children.length > 0) vis.foodSlot.remove(vis.foodSlot.children[0]);
+        const st = State.sim.stations[id];
+        if (st && st.item) vis.foodSlot.add(buildFoodOrItemMesh({ ...st.item, state: st.state }));
+      });
+    }
+
+    function spawnCustomer() {
+      const freeTables = State.sim.tables.filter(t => !t.customerId);
+      if (freeTables.length === 0) return;
+      const tbl = freeTables[Math.floor(Math.random() * freeTables.length)];
+      const hasVelvet = State.restaurant.purchasedIds.includes('mob_velvet_chairs');
+      const maxPatience = hasVelvet ? 65 : 52;
+      const unlocked = getUnlockedRecipes();
+      const useVending = Math.random() < 0.22;
+
+      let orderLabel = '', orderEmoji = '', recipeId = null, vItemId = null;
+      if (useVending) {
+        const v = VENDING_ITEMS[Math.floor(Math.random() * VENDING_ITEMS.length)];
+        orderLabel = v.name; orderEmoji = v.emoji; vItemId = v.id;
+      } else {
+        const r = unlocked[Math.floor(Math.random() * unlocked.length)] || RECIPES[0];
+        orderLabel = r.name; orderEmoji = r.emoji; recipeId = r.id;
+      }
+
+      const coat = COAT_COLORS[Math.floor(Math.random() * COAT_COLORS.length)].hex;
+      const hat = HAT_TYPES[Math.floor(Math.random() * HAT_TYPES.length)].id;
+      const custId = 'cust_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+
+      tbl.customerId = custId;
+      State.sim.customers.push({
+        id: custId, tableId: tbl.id,
+        name: SAMPLE_BIRD_NAMES[Math.floor(Math.random() * SAMPLE_BIRD_NAMES.length)],
+        coatHex: coat, hatId: hat, hatColor: '#ffffff',
+        recipeId, isVending: useVending, vItemId,
+        orderLabel, orderEmoji,
+        patience: maxPatience, maxPatience,
+        state: 'seated', eatTimer: 0
+      });
+    }
+
+    function updateSimulation(dt) {
+      if (!State.sim.running || State.net.role === 'guest') return;
+
+      State.sim.customerSpawnTimer -= dt;
+      const difficultyFactor = Math.min(0.55, State.restaurant.servedCount * 0.015);
+      const spawnInterval = Math.max(3.8, 7.2 - difficultyFactor * 4);
+      if (State.sim.customerSpawnTimer <= 0 && State.sim.customers.length < State.sim.tables.length) {
+        State.sim.customerSpawnTimer = spawnInterval;
+        spawnCustomer();
+      }
+
+      const fastStove = State.restaurant.purchasedIds.includes('eq_fast_stove') ? 1.35 : 1.0;
+      const fastOven = State.restaurant.purchasedIds.includes('eq_oven_stone') ? 1.35 : 1.0;
+
+      Object.entries(State.sim.stations).forEach(([id, st]) => {
+        if (!st || !st.item) return;
+        const speed = id === 'oven' ? fastOven : fastStove;
+        if (st.state === 'working') {
+          st.progress += dt * 0.25 * speed;
+          if (Math.random() < dt * 3) {
+            const vis = World.stationVisuals[id];
+            if (vis) World.spawnParticles(vis.group.position.clone().add(new THREE.Vector3(0, 1.3, 0)), '#e2e8f0', 2, true);
+          }
+          if (st.progress >= 1.0) {
+            st.progress = 1.0; st.state = 'ready';
+            Sound.bell();
+          }
+        } else if (st.state === 'ready') {
+          st.progress += dt * 0.045;
+          if (st.progress >= 1.45) {
+            st.state = 'burnt';
+            Sound.burn();
+          }
+        }
+      });
+
+      for (let i = State.sim.customers.length - 1; i >= 0; i--) {
+        const c = State.sim.customers[i];
+        if (c.state === 'seated') {
+          c.patience -= dt;
+          if (c.patience <= 0) {
+            State.sim.combo = 0;
+            const tbl = State.sim.tables.find(t => t.id === c.tableId);
+            if (tbl) tbl.customerId = null;
+            State.sim.customers.splice(i, 1);
+            showToast(`${c.name} sabırsızlanıp gitti!`);
+          }
+        } else if (c.state === 'eating') {
+          c.eatTimer -= dt;
+          if (c.eatTimer <= 0) {
+            const tbl = State.sim.tables.find(t => t.id === c.tableId);
+            if (tbl) tbl.customerId = null;
+            State.sim.customers.splice(i, 1);
+          }
+        }
+      }
+
+      State.sim.autoSaveTimer += dt;
+      if (State.sim.autoSaveTimer >= 20) {
+        State.sim.autoSaveTimer = 0;
+        saveActiveSlot(false);
+      }
+
+      if (State.net.role === 'host' && State.remote.connected) {
+        State.net.syncTimer += dt;
+        if (State.net.syncTimer >= 0.055) {
+          State.net.syncTimer = 0;
+          Network.sendData({
+            type: 'state_sync',
+            restaurant: State.restaurant,
+            customers: State.sim.customers,
+            stations: State.sim.stations,
+            combo: State.sim.combo,
+            guestHeld: State.remote.held,
+            hostHeld: State.player.held,
+            hostPose: { x: State.player.pos.x, z: State.player.pos.z, yaw: State.player.yaw },
+            hostEmoji: State.player.emoji
+          });
+        }
+      }
+
+      syncStationVisuals();
+      syncCustomerMeshes();
+      renderHudAll();
+    }
+
+    function syncCustomerMeshes() {
+      const activeIds = new Set(State.sim.customers.map(c => c.id));
+      World.customerMeshes.forEach((entry, id) => {
+        if (!activeIds.has(id)) {
+          World.scene.remove(entry.model.group);
+          World.customerMeshes.delete(id);
+        }
+      });
+
+      State.sim.customers.forEach(c => {
+        const tbl = State.sim.tables.find(t => t.id === c.tableId);
+        if (!tbl) return;
+        let entry = World.customerMeshes.get(c.id);
+        if (!entry) {
+          const model = createBudgieModel({
+            name: c.name, coatColor: c.coatHex, hatId: c.hatId, hatColor: c.hatColor
+          }, { nameTag: `${c.orderEmoji} ${c.orderLabel}` });
+          model.group.position.set(tbl.seatX, 0, tbl.seatZ);
+          model.group.lookAt(tbl.x, 0, tbl.z);
+          World.scene.add(model.group);
+          entry = { model };
+          World.customerMeshes.set(c.id, entry);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 11. HUD, REHBER, NİŞANGÂH VE EYLEM SİSTEMİ
+    // =========================================================================
+    function updateGuideText() {
+      const el = document.getElementById('guide-banner');
+      if (State.player.held && State.player.held.quality === 'Yanık') {
+        el.textContent = 'Yandı! Çöp Kutusu'na git ve Bırak/Eylem ile at.';
+        return;
+      }
+      if (State.player.held && State.player.held.kind === 'dish') {
+        el.textContent = `Servis et → ${State.player.held.emoji} ${State.player.held.label} isteyen masaya git!`;
+        return;
+      }
+      if (State.player.held && State.player.held.kind === 'cooked') {
+        const rec = RECIPES.find(r => r.id === State.player.held.recipeId);
+        const nextStep = rec ? rec.steps[State.player.held.stepIndex || 0] : 'pot';
+        const mapNames = { prep: 'Kesme Tahtası', pot: 'Kazan / Ocak', grill: 'Izgara / Mangal', oven: 'Taş Fırın' };
+        el.textContent = `${State.player.held.label}: ${mapNames[nextStep] || nextStep} istasyonuna git!`;
+        return;
+      }
+      if (State.player.held && State.player.held.kind === 'raw') {
+        const rec = RECIPES.find(r => r.id === State.player.held.recipeId);
+        const step0 = rec ? rec.steps[0] : 'prep';
+        const mapNames = { prep: 'Kesme Tahtası', pot: 'Kazan / Ocak', grill: 'Izgara / Mangal', oven: 'Taş Fırın', drink: 'Otomat' };
+        el.textContent = `${State.player.held.label}: ${mapNames[step0] || 'İstasyona'} git ve koy!`;
+        return;
+      }
+      el.textContent = 'Sol joystick ile yürü, sağdan bak! Malzeme Reyonu'na git.';
+    }
+
+    function renderHudAll() {
+      document.getElementById('hud-coins').textContent = State.restaurant.coins;
+      document.getElementById('hud-level').textContent = State.restaurant.level;
+      document.getElementById('hud-style').textContent = computeStyleScore();
+      document.getElementById('hud-served').textContent = State.restaurant.servedCount;
+
+      const comboChip = document.getElementById('hud-combo-chip');
+      if (State.sim.combo > 1) {
+        comboChip.style.display = 'inline-flex';
+        document.getElementById('hud-combo').textContent = State.sim.combo;
+      } else {
+        comboChip.style.display = 'none';
+      }
+
+      const strip = document.getElementById('orders-strip');
+      strip.innerHTML = State.sim.customers.map(c => {
+        const tbl = State.sim.tables.find(t => t.id === c.tableId);
+        const tNum = tbl ? tbl.number : '?';
+        const ratio = Math.max(0, Math.min(1, c.patience / c.maxPatience));
+        const cls = ratio < 0.3 ? 'danger' : (ratio < 0.6 ? 'warn' : '');
+        const barCol = ratio < 0.3 ? '#ef4444' : (ratio < 0.6 ? '#eab308' : '#22c55e');
+        return `
+          <div class="order-ticket ${cls}">
+            <div style="font-size:12px;font-weight:800;">Masa ${tNum} · ${c.orderEmoji}</div>
+            <div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.orderLabel)}</div>
+            <div class="order-patience-bar"><div class="order-patience-fill" style="width:${Math.round(ratio * 100)}%;background:${barCol};"></div></div>
+          </div>
+        `;
+      }).join('');
+
+      updateGuideText();
+      World.syncFirstPersonHeld(State.player.held);
+    }
+
+    function updateTargetingAndActionButton() {
+      const actionBtn = document.getElementById('btn-action');
+      const ch = document.getElementById('crosshair');
+      const tLbl = document.getElementById('target-label');
+
+      const lookDir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(State.player.pitch, State.player.yaw, 0, 'YXZ'));
+      let best = null;
+      let bestDot = 0.82;
+
+      for (const it of World.interactables) {
+        const toObj = it.pos.clone().sub(World.camera.position);
+        const dist = toObj.length();
+        if (dist > 9.5 || dist < 0.1) continue;
+        toObj.normalize();
+        const dot = lookDir.dot(toObj);
+        if (dot > bestDot) {
+          bestDot = dot;
+          best = { item: it, dist };
+        }
+      }
+
+      World.interactables.forEach(it => {
+        if (it.mat && it.mat.emissive) it.mat.emissive.copy(it.origEmissive);
+      });
+
+      if (!best) {
+        State.hoveredInteractable = null;
+        State.inRange = false;
+        actionBtn.disabled = true;
+        actionBtn.textContent = 'Eylem';
+        ch.classList.remove('ready', 'far');
+        tLbl.style.display = 'none';
+        return;
+      }
+
+      const it = best.item;
+      const inRange = best.dist <= it.radius + 1.0;
+      State.hoveredInteractable = it.id;
+      State.inRange = inRange;
+
+      if (it.mat && it.mat.emissive) {
+        it.mat.emissive.setHex(inRange ? 0x225533 : 0x442222);
+      }
+
+      ch.classList.toggle('ready', inRange);
+      ch.classList.toggle('far', !inRange);
+      actionBtn.disabled = !inRange;
+
+      tLbl.style.display = 'block';
+      tLbl.textContent = it.label + (inRange ? '' : ' (Yaklaş)');
+
+      let label = 'Eylem';
+      if (it.type === 'pantry') label = 'Malzeme Al';
+      else if (it.type === 'vending') label = 'Otomat Aç';
+      else if (it.type === 'shop') label = 'Mağaza Aç';
+      else if (it.type === 'trash') label = 'At';
+      else if (it.type === 'table') label = State.player.held ? 'Servis Et' : 'Masa';
+      else if (['chopping', 'stove', 'grill', 'oven'].includes(it.type)) {
+        const st = State.sim.stations[it.id];
+        if (st && (st.state === 'ready' || st.state === 'burnt')) label = 'Al';
+        else if (it.type === 'grill' && st && st.state === 'working' && st.progress >= 0.45 && !st.flipped) label = 'Çevir';
+        else if (State.player.held) label = 'Koy';
+        else label = it.type === 'chopping' ? 'Kes' : 'Pişir';
+      }
+      actionBtn.textContent = label;
+    }
+
+    function triggerPrimaryAction() {
+      Sound.unlock();
+      if (!State.hoveredInteractable || !State.inRange) return;
+      const targetId = State.hoveredInteractable;
+      Sound.vibrate(16);
+
+      if (State.net.role === 'guest') {
+        Network.sendData({
+          type: 'input', mx: joyVec.x, mz: joyVec.y, yaw: State.player.yaw,
+          action: true, drop: false, targetId
+        });
+      } else {
+        processActionForActor('host', targetId);
+      }
+    }
+
+    function triggerDropAction() {
+      Sound.unlock();
+      if (!State.player.held) {
+        showToast('Elinde bırakılacak bir şey yok.');
+        return;
+      }
+      Sound.vibrate(15);
+      if (State.net.role === 'guest') {
+        State.player.held = null;
+        Network.sendData({
+          type: 'input', mx: joyVec.x, mz: joyVec.y, yaw: State.player.yaw,
+          action: false, drop: true, targetId: null
+        });
+      } else {
+        State.player.held = null;
+      }
+      renderHudAll();
+    }
+
+    // =========================================================================
+    // 12. KONTROLLER (MULTI-TOUCH JOYSTICK + SAĞ YARI BAKIŞ + EYLEM/BIRAK)
+    // =========================================================================
+    const joyVec = { x: 0, y: 0 };
+    let joyPointerId = null;
+    let lookPointerId = null;
+    let lastLookX = 0;
+    let lastLookY = 0;
+
+    function applyJoystickSide() {
+      document.getElementById('controls-row').classList.toggle('swap-sides', State.settings.joystickSide === 'right');
+    }
+
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      Sound.unlock();
+      if (joyPointerId !== null) return;
+      joyPointerId = e.pointerId;
+      try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
+      updateJoystickFromEvent(e);
+    });
+
+    joyZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoystickFromEvent(e);
+    });
+
+    function releaseJoystick(e) {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    }
+    joyZone.addEventListener('pointerup', releaseJoystick);
+    joyZone.addEventListener('pointercancel', releaseJoystick);
+
+    function updateJoystickFromEvent(e) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.38;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      if (dist < 7) {
+        joyVec.x = 0;
+        joyVec.y = 0;
+      } else {
+        joyVec.x = dx / maxR;
+        joyVec.y = -(dy / maxR);
+      }
+    }
+
+    window.addEventListener('pointerdown', (e) => {
+      if (State.screen !== 'play') return;
+      if (document.getElementById('sheet').classList.contains('open')) return;
+      if (e.target.closest('button') || e.target.closest('#joystick-zone') || e.target.closest('#top-right-actions')) return;
+      if (lookPointerId !== null) return;
+      lookPointerId = e.pointerId;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== lookPointerId || State.screen !== 'play') return;
+      const dx = e.clientX - lastLookX;
+      const dy = e.clientY - lastLookY;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+      const sens = 0.0055 * (State.settings.lookSensitivity || 1.0);
+      State.player.yaw -= dx * sens;
+      State.player.pitch = Math.max(-0.78, Math.min(0.78, State.player.pitch - dy * sens));
+    });
+
+    function releaseLook(e) {
+      if (e.pointerId === lookPointerId) lookPointerId = null;
+    }
+    window.addEventListener('pointerup', releaseLook);
+    window.addEventListener('pointercancel', releaseLook);
+
+    const btnAction = document.getElementById('btn-action');
+    btnAction.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      State.holdingAction = true;
+      State.holdDuration = 0;
+      triggerPrimaryAction();
+    });
+    btnAction.addEventListener('pointerup', () => {
+      State.holdingAction = false;
+      State.holdDuration = 0;
+      document.getElementById('progress-wrap').style.display = 'none';
+    });
+    btnAction.addEventListener('pointercancel', () => {
+      State.holdingAction = false;
+      document.getElementById('progress-wrap').style.display = 'none';
+    });
+
+    document.getElementById('btn-drop').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerDropAction();
+    });
+
+    // =========================================================================
+    // 13. MENÜLER, KAYIT SLOTLARI, ÖZELLEŞTİRME, LOBİ VE AYARLAR
+    // =========================================================================
+    function saveActiveSlot(notify = true) {
+      State.restaurant.lastPlayed = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      State.slots[State.activeSlotIndex] = { ...State.restaurant, slot: State.activeSlotIndex + 1, version: SAVE_VERSION };
+      Storage.saveSlots(State.slots);
+      if (notify) showToast(`Slot ${State.activeSlotIndex + 1}'e kaydedildi`);
+    }
+
+    function openHostSlotsModal() {
+      Sound.unlock();
+      openSheet('Oda Kur · Kayıt Slotları', (body) => {
+        [0, 1, 2].forEach(idx => {
+          const slotData = State.slots[idx];
+          const box = document.createElement('div');
+          box.className = 'slot-box';
+          if (!slotData) {
+            box.innerHTML = `<div class="slot-top"><span>Slot ${idx + 1}</span><span style="color:var(--muted);">Boş slot</span></div><div class="slot-meta">Yeni bir lokanta kurmak için seç.</div>`;
+            const btnNew = document.createElement('button');
+            btnNew.type = 'button';
+            btnNew.className = 'btn-3d btn-orange';
+            btnNew.textContent = 'Yeni Lokanta Kur';
+            btnNew.addEventListener('click', () => openNewRestaurantFlow(idx));
+            box.appendChild(btnNew);
+          } else {
+            const expCount = (slotData.purchasedIds || []).filter(id => id.startsWith('exp_')).length;
+            box.innerHTML = `<div class="slot-top"><span>Slot ${idx + 1}: ${escapeHtml(slotData.name)}</span><span>⭐ Sv.${slotData.level || 1}</span></div><div class="slot-meta">🪙 ${slotData.coins || 0} Altın · Genişleme: ${expCount} · ${escapeHtml(slotData.lastPlayed || '')}</div>`;
+            const actRow = document.createElement('div');
+            actRow.className = 'slot-actions';
+
+            const btnCont = document.createElement('button');
+            btnCont.type = 'button';
+            btnCont.className = 'btn-3d btn-green';
+            btnCont.textContent = 'Devam Et';
+            btnCont.addEventListener('click', () => {
+              State.activeSlotIndex = idx;
+              State.restaurant = { ...createDefaultRestaurant(idx + 1, slotData.name), ...slotData };
+              closeSheet();
+              Network.hostRoom();
+            });
+
+            const btnDel = document.createElement('button');
+            btnDel.type = 'button';
+            btnDel.className = 'btn-3d btn-red';
+            btnDel.textContent = 'Sil';
+            btnDel.addEventListener('click', () => {
+              openSheet(`Slot ${idx + 1} Silinsin mi?`, (b2) => {
+                const p = document.createElement('div');
+                p.style.cssText = 'font-size:14px;font-weight:700;';
+                p.textContent = `"${slotData.name}" kaydı kalıcı olarak silinecek.`;
+                const r = document.createElement('div');
+                r.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+                const yes = document.createElement('button');
+                yes.type = 'button';
+                yes.className = 'btn-3d btn-red';
+                yes.style.flex = '1';
+                yes.textContent = 'Evet, Sil';
+                yes.addEventListener('click', () => {
+                  State.slots[idx] = null;
+                  Storage.saveSlots(State.slots);
+                  showToast(`Slot ${idx + 1} silindi.`);
+                  openHostSlotsModal();
+                });
+                const no = document.createElement('button');
+                no.type = 'button';
+                no.className = 'btn-3d btn-slate';
+                no.style.flex = '1';
+                no.textContent = 'Geri';
+                no.addEventListener('click', openHostSlotsModal);
+                r.append(yes, no);
+                b2.append(p, r);
+              });
+            });
+            actRow.append(btnCont, btnDel);
+            box.appendChild(actRow);
+          }
+          body.appendChild(box);
+        });
+      });
+    }
+
+    function openNewRestaurantFlow(slotIdx) {
+      openSheet(`Yeni Lokanta · Slot ${slotIdx + 1}`, (body) => {
+        const lbl = document.createElement('div');
+        lbl.style.cssText = 'font-size:13px;font-weight:800;';
+        lbl.textContent = 'Lokanta Adı (en fazla 20 karakter):';
+
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:6px;';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 20;
+        input.value = 'Ziya Lokantası';
+        input.style.cssText = 'flex:1;height:48px;border-radius:13px;border:2px solid #d5b482;padding:0 12px;font-family:var(--font-main);font-size:15px;font-weight:700;background:#fff;';
+
+        const randBtn = document.createElement('button');
+        randBtn.type = 'button';
+        randBtn.className = 'btn-3d btn-teal';
+        randBtn.style.cssText = 'height:48px;padding:0 12px;font-size:13px;';
+        randBtn.textContent = '🎲 Öner';
+        randBtn.addEventListener('click', () => {
+          input.value = SAMPLE_REST_NAMES[Math.floor(Math.random() * SAMPLE_REST_NAMES.length)];
+        });
+        row.append(input, randBtn);
+
+        const confirmNote = document.createElement('div');
+        confirmNote.style.cssText = 'font-size:13px;font-weight:700;color:var(--teal-dark);margin-top:4px;';
+        confirmNote.textContent = `Bu lokanta Slot ${slotIdx + 1}'e kaydedilecek.`;
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'btn-3d btn-green';
+        nextBtn.style.marginTop = '8px';
+        nextBtn.textContent = 'Onayla ve Oda Kur';
+        nextBtn.addEventListener('click', () => {
+          const cleanName = input.value.trim();
+          if (!cleanName) { showToast('Lütfen bir lokanta adı girin.'); return; }
+          State.activeSlotIndex = slotIdx;
+          State.restaurant = createDefaultRestaurant(slotIdx + 1, cleanName.slice(0, 20));
+          saveActiveSlot(true);
+          closeSheet();
+          Network.hostRoom();
+        });
+        body.append(lbl, row, confirmNote, nextBtn);
+        setTimeout(() => input.focus(), 50);
+      });
+    }
+
+    function openJoinModal() {
+      Sound.unlock();
+      let entered = '';
+      openSheet('Odaya Katıl', (body) => {
+        const disp = document.createElement('div');
+        disp.className = 'code-display';
+        disp.textContent = '------';
+
+        const statusEl = document.createElement('div');
+        statusEl.style.cssText = 'font-size:13px;font-weight:800;text-align:center;color:var(--teal-dark);min-height:20px;';
+
+        const pad = document.createElement('div');
+        pad.className = 'numpad';
+        const refreshDisp = () => { disp.textContent = (entered + '------').slice(0, 6); };
+
+        ['1','2','3','4','5','6','7','8','9','Sil','0','Katıl'].forEach(key => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-3d ' + (key === 'Katıl' ? 'btn-green' : (key === 'Sil' ? 'btn-red' : 'btn-slate'));
+          btn.textContent = key;
+          btn.addEventListener('click', () => {
+            if (key === 'Sil') { entered = entered.slice(0, -1); refreshDisp(); }
+            else if (key === 'Katıl') { Network.joinRoom(entered, (stMsg) => { statusEl.textContent = stMsg; }); }
+            else if (entered.length < 6) { entered += key; refreshDisp(); }
+          });
+          pad.appendChild(btn);
+        });
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-3d btn-slate';
+        cancelBtn.textContent = 'İptal';
+        cancelBtn.addEventListener('click', () => { Network.cleanupPeer(); closeSheet(); });
+
+        body.append(disp, statusEl, pad, cancelBtn);
+      });
+    }
+
+    function syncCustomUI() {
+      document.getElementById('input-player-name').value = State.profile.name || '';
+      document.getElementById('input-custom-color').value = State.profile.coatColor || '#7cc6fe';
+
+      const swGrid = document.getElementById('color-swatches');
+      swGrid.innerHTML = '';
+      COAT_COLORS.forEach(c => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch-btn' + (State.profile.coatColor.toLowerCase() === c.hex.toLowerCase() ? ' selected' : '');
+        b.style.backgroundColor = c.hex;
+        b.addEventListener('click', () => {
+          State.profile.coatColor = c.hex;
+          Storage.saveProfile(State.profile);
+          broadcastProfileUpdate();
+          syncCustomUI();
+        });
+        swGrid.appendChild(b);
+      });
+
+      const hatGrid = document.getElementById('hat-list');
+      hatGrid.innerHTML = '';
+      HAT_TYPES.forEach(h => {
+        const isSpecial = ['crown', 'wizard', 'pirate'].includes(h.id);
+        const unlocked = !isSpecial || (State.restaurant.unlockedHats || []).includes(h.id);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hat-chip' + (State.profile.hatId === h.id ? ' selected' : '');
+        b.innerHTML = `<span>${h.icon} ${escapeHtml(h.name)}</span><span>${unlocked ? '✓' : '🔒'}</span>`;
+        b.disabled = !unlocked;
+        b.addEventListener('click', () => {
+          State.profile.hatId = h.id;
+          Storage.saveProfile(State.profile);
+          broadcastProfileUpdate();
+          syncCustomUI();
+        });
+        hatGrid.appendChild(b);
+      });
+
+      const hcRow = document.getElementById('hat-color-row');
+      hcRow.innerHTML = '';
+      HAT_COLORS.forEach(hc => {
+        const d = document.createElement('button');
+        d.type = 'button';
+        d.className = 'swatch-btn' + (State.profile.hatColor === hc ? ' selected' : '');
+        d.style.cssText = `width:32px;height:32px;background:${hc};`;
+        d.addEventListener('click', () => {
+          State.profile.hatColor = hc;
+          Storage.saveProfile(State.profile);
+          broadcastProfileUpdate();
+          syncCustomUI();
+        });
+        hcRow.appendChild(d);
+      });
+    }
+
+    function broadcastProfileUpdate() {
+      if (State.net.role === 'guest') Network.sendData({ type: 'profile', profile: State.profile });
+      else if (State.net.role === 'host') Network.sendData({ type: 'host_profile', profile: State.profile });
+      renderLobbyUI();
+    }
+
+    function renderLobbyUI() {
+      document.getElementById('lobby-rest-name').textContent = State.restaurant.name || 'Ziya Lokantası';
+      document.getElementById('lobby-slot-info').textContent = `Slot ${State.activeSlotIndex + 1} · Sv.${State.restaurant.level || 1} · 🪙 ${State.restaurant.coins || 0}`;
+
+      const list = document.getElementById('lobby-players-list');
+      const p1Status = State.net.role === 'host' ? 'Kurucu Hazır' : (State.remote.ready ? 'Hazır' : 'Bekleniyor');
+      let html = `<div class="player-pill"><span>🐦 ${escapeHtml(State.profile.name)} (Sen)</span><span style="color:var(--teal-dark);">${escapeHtml(p1Status)}</span></div>`;
+      if (State.remote.connected && State.remote.profile) {
+        html += `<div class="player-pill"><span>🐤 ${escapeHtml(State.remote.profile.name)}</span><span style="color:#16a34a;">${State.remote.ready ? 'Hazır ✓' : 'Lobide'}</span></div>`;
+      } else if (State.net.role === 'host') {
+        html += `<div class="player-pill" style="opacity:0.75;"><span>⏳ Arkadaşın bekleniyor...</span><span>2. Oyuncu</span></div>`;
+      }
+      list.innerHTML = html;
+
+      const startBtn = document.getElementById('btn-lobby-start');
+      if (State.net.role === 'guest') {
+        startBtn.textContent = State.remote.ready ? '✓ HAZIRIM (Bekleniyor...)' : '✓ HAZIRIM';
+      } else {
+        startBtn.textContent = State.remote.connected ? '▶ İKİ KİŞİ BAŞLA' : '▶ BAŞLA (Tek Kişi)';
+      }
+
+      if (State.screen === 'lobby') World.syncRemoteBird();
+    }
+
+    function runCountdownVisual(num, onDone) {
+      const ov = document.getElementById('countdown-overlay');
+      ov.style.display = 'flex';
+      ov.textContent = num > 0 ? String(num) : 'BAŞLA!';
+      Sound.bell();
+      setTimeout(() => {
+        if (num > 1) runCountdownVisual(num - 1, onDone);
+        else if (num === 1) runCountdownVisual(0, onDone);
+        else { ov.style.display = 'none'; if (onDone) onDone(); }
+      }, 650);
+    }
+
+    function triggerCountdownAndStart() {
+      if (State.net.role === 'host') Network.sendData({ type: 'countdown', count: 3 });
+      runCountdownVisual(3, () => {
+        State.sim.running = true;
+        State.player.pos.set(0, 1.45, 5.2);
+        State.player.yaw = Math.PI;
+        State.player.pitch = -0.05;
+        setScreen('play');
+        World.buildEnvironment();
+        World.buildFirstPersonRig();
+        if (State.sim.customers.length === 0) spawnCustomer();
+        renderHudAll();
+      });
+    }
+
+    function openSettingsModal() {
+      Sound.unlock();
+      openSheet('Ayarlar', (body) => {
+        const makeSlider = (label, val, onChange) => {
+          const r = document.createElement('div');
+          r.className = 'setting-row';
+          const sp = document.createElement('span'); sp.textContent = label;
+          const inp = document.createElement('input');
+          inp.type = 'range'; inp.min = '0'; inp.max = '1'; inp.step = '0.05'; inp.value = String(val);
+          inp.addEventListener('input', () => onChange(parseFloat(inp.value)));
+          r.append(sp, inp);
+          return r;
+        };
+
+        body.append(
+          makeSlider('Genel Ses', State.settings.masterVol, v => { State.settings.masterVol = v; Sound.applyVolumes(); Storage.saveSettings(State.settings); }),
+          makeSlider('Müzik Sesi', State.settings.musicVol, v => { State.settings.musicVol = v; Sound.applyVolumes(); Storage.saveSettings(State.settings); }),
+          makeSlider('Efekt Sesi', State.settings.sfxVol, v => { State.settings.sfxVol = v; Sound.applyVolumes(); Storage.saveSettings(State.settings); }),
+          makeSlider('Bakış Hassasiyeti', State.settings.lookSensitivity, v => { State.settings.lookSensitivity = v; Storage.saveSettings(State.settings); })
+        );
+
+        const makeToggle = (label, active, onClick) => {
+          const r = document.createElement('div');
+          r.className = 'setting-row';
+          const sp = document.createElement('span'); sp.textContent = label;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn-3d ' + (active ? 'btn-green' : 'btn-slate');
+          b.style.cssText = 'min-height:48px;padding:6px 12px;font-size:13px;';
+          b.textContent = active ? 'Açık' : 'Kapalı';
+          b.addEventListener('click', () => { onClick(); openSettingsModal(); });
+          r.append(sp, b);
+          return r;
+        };
+
+        body.append(
+          makeToggle('Titreşim', State.settings.vibration, () => { State.settings.vibration = !State.settings.vibration; Storage.saveSettings(State.settings); }),
+          makeToggle('Orta Nişangâh', State.settings.crosshair, () => { State.settings.crosshair = !State.settings.crosshair; Storage.saveSettings(State.settings); }),
+          makeToggle(`Joystick: ${State.settings.joystickSide === 'left' ? 'Sol' : 'Sağ'}`, true, () => {
+            State.settings.joystickSide = State.settings.joystickSide === 'left' ? 'right' : 'left';
+            applyJoystickSide();
+            Storage.saveSettings(State.settings);
+          })
+        );
+
+        const qualRow = document.createElement('div');
+        qualRow.className = 'setting-row';
+        qualRow.innerHTML = '<span>Grafik Kalitesi</span>';
+        const qGroup = document.createElement('div');
+        qGroup.style.display = 'flex'; qGroup.style.gap = '4px';
+        [['low', 'Düşük'], ['medium', 'Orta'], ['high', 'Yüksek']].forEach(([qKey, qLabel]) => {
+          const qb = document.createElement('button');
+          qb.type = 'button';
+          qb.className = 'btn-3d ' + (State.settings.graphicsQuality === qKey ? 'btn-teal' : 'btn-slate');
+          qb.style.cssText = 'min-height:48px;padding:6px 8px;font-size:12px;';
+          qb.textContent = qLabel;
+          qb.addEventListener('click', () => {
+            State.settings.graphicsQuality = qKey;
+            World.applyGraphicsQuality();
+            Storage.saveSettings(State.settings);
+            openSettingsModal();
+          });
+          qGroup.appendChild(qb);
+        });
+        qualRow.appendChild(qGroup);
+        body.appendChild(qualRow);
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'btn-3d btn-red';
+        resetBtn.style.marginTop = '6px';
+        resetBtn.textContent = '🗑️ Tüm Kayıtları Sıfırla';
+        resetBtn.addEventListener('click', () => {
+          Storage.resetAll();
+          State.slots = [null, null, null];
+          State.profile = createDefaultProfile();
+          State.settings = { ...DEFAULT_SETTINGS };
+          State.restaurant = createDefaultRestaurant(1, 'Ziya Lokantası');
+          showToast('Tüm kayıtlar sıfırlandı.');
+          closeSheet();
+        });
+        body.appendChild(resetBtn);
+      });
+    }
+
+    document.getElementById('btn-open-host').addEventListener('click', openHostSlotsModal);
+    document.getElementById('btn-open-join').addEventListener('click', openJoinModal);
+    document.getElementById('btn-open-custom').addEventListener('click', () => { Sound.unlock(); setScreen('custom'); });
+    document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+
+    document.getElementById('input-player-name').addEventListener('input', (e) => {
+      State.profile.name = e.target.value.slice(0, 12);
+      Storage.saveProfile(State.profile);
+      broadcastProfileUpdate();
+    });
+    document.getElementById('btn-rand-name').addEventListener('click', () => {
+      State.profile.name = SAMPLE_BIRD_NAMES[Math.floor(Math.random() * SAMPLE_BIRD_NAMES.length)];
+      Storage.saveProfile(State.profile);
+      broadcastProfileUpdate();
+      syncCustomUI();
+    });
+    document.getElementById('input-custom-color').addEventListener('input', (e) => {
+      State.profile.coatColor = e.target.value;
+      Storage.saveProfile(State.profile);
+      broadcastProfileUpdate();
+      syncCustomUI();
+    });
+    document.getElementById('btn-custom-back').addEventListener('click', () => {
+      if (!State.profile.name.trim()) State.profile.name = 'Maviş';
+      Storage.saveProfile(State.profile);
+      broadcastProfileUpdate();
+      setScreen(State.previousScreen === 'lobby' ? 'lobby' : 'menu');
+    });
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      if (navigator.clipboard && State.net.roomCode) navigator.clipboard.writeText(State.net.roomCode).catch(() => {});
+      showToast('Oda kodu kopyalandı: ' + State.net.roomCode);
+    });
+    document.getElementById('btn-share-code').addEventListener('click', () => {
+      const txt = `Ziya Lokantası Oda Kodu: ${State.net.roomCode}`;
+      if (navigator.share) navigator.share({ title: 'Ziya Lokantası', text: txt }).catch(() => {});
+      else showToast(txt);
+    });
+    document.getElementById('btn-lobby-custom').addEventListener('click', () => setScreen('custom'));
+    document.getElementById('btn-lobby-shop').addEventListener('click', openShopModal);
+    document.getElementById('btn-lobby-save').addEventListener('click', () => saveActiveSlot(true));
+    document.getElementById('btn-lobby-leave').addEventListener('click', () => {
+      Network.cleanupPeer();
+      State.sim.running = false;
+      setScreen('menu');
+    });
+    document.getElementById('btn-lobby-start').addEventListener('click', () => {
+      Sound.unlock();
+      if (State.net.role === 'guest') {
+        State.remote.ready = !State.remote.ready;
+        Network.sendData({ type: 'ready', ready: State.remote.ready });
+        renderLobbyUI();
+      } else {
+        triggerCountdownAndStart();
+      }
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      Sound.unlock();
+      State.settings.muted = !State.settings.muted;
+      Sound.applyVolumes();
+      Storage.saveSettings(State.settings);
+      document.getElementById('btn-mute').textContent = State.settings.muted ? '🔇' : '🔊';
+      const audioEl = document.getElementById('remote-voice-audio');
+      if (audioEl) audioEl.muted = State.net.voiceMuted || State.settings.muted;
+    });
+    document.getElementById('btn-mic').addEventListener('click', Network.toggleMic);
+    document.getElementById('btn-chat').addEventListener('click', openChatModal);
+    document.getElementById('btn-shop').addEventListener('click', openShopModal);
+    document.getElementById('btn-emoji').addEventListener('click', openEmojiModal);
+
+    document.getElementById('btn-dc-retry').addEventListener('click', () => {
+      document.getElementById('disconnect-modal').classList.remove('open');
+      if (State.net.role === 'host') Network.hostRoom(State.net.roomCode);
+      else if (State.net.roomCode) Network.joinRoom(State.net.roomCode, m => showToast(m));
+    });
+    document.getElementById('btn-dc-solo').addEventListener('click', () => {
+      document.getElementById('disconnect-modal').classList.remove('open');
+      State.net.role = 'host';
+      State.sim.running = true;
+      showToast('Tek başına devam ediliyor.');
+    });
+    document.getElementById('btn-dc-menu').addEventListener('click', () => {
+      document.getElementById('disconnect-modal').classList.remove('open');
+      Network.cleanupPeer();
+      State.sim.running = false;
+      setScreen('menu');
+    });
+
+    // =========================================================================
+    // 14. ANA OYUN DÖNGÜSÜ (REQUESTANIMATIONFRAME)
+    // =========================================================================
+    let previewBirdObj = createBudgieModel(State.profile, { nameTag: State.profile.name });
+    previewBirdObj.group.position.set(0, 0.2, 6.2);
+    previewBirdObj.group.rotation.y = Math.PI;
+    World.scene.add(previewBirdObj.group);
+    let previewSig = '';
+
+    function updatePreviewBird() {
+      const p = State.profile;
+      const sig = `${p.name}|${p.coatColor}|${p.hatId}|${p.hatColor}`;
+      if (sig !== previewSig) {
+        previewSig = sig;
+        World.scene.remove(previewBirdObj.group);
+        previewBirdObj = createBudgieModel(p, { nameTag: p.name });
+        previewBirdObj.group.position.set(0, 0.2, 6.2);
+        previewBirdObj.group.rotation.y = Math.PI;
+        World.scene.add(previewBirdObj.group);
+      }
+    }
+
+    World.buildEnvironment();
+    World.applyGraphicsQuality();
+
+    let lastTime = performance.now();
+    let guestInputTimer = 0;
+
+    function mainLoop(now) {
+      requestAnimationFrame(mainLoop);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const elapsed = now / 1000;
+
+      World.dynamicProps.birds.forEach(b => {
+        b.mesh.position.x += b.speed * dt;
+        if (b.mesh.position.x > 18) b.mesh.position.x = -18;
+        b.mesh.position.y = 4.3 + Math.sin(elapsed * 4 + b.offset) * 0.22;
+      });
+      World.dynamicProps.plants.forEach((pl, idx) => { pl.rotation.z = Math.sin(elapsed * 2.1 + idx) * 0.04; });
+      World.dynamicProps.curtains.forEach((cur, idx) => { cur.rotation.z = Math.sin(elapsed * 1.6 + idx * 1.4) * 0.03; });
+
+      if (State.player.emojiTimer > 0) {
+        State.player.emojiTimer -= dt;
+        if (State.player.emojiTimer <= 0) State.player.emoji = null;
+      }
+      if (State.remote.emojiTimer > 0) {
+        State.remote.emojiTimer -= dt;
+        if (State.remote.emojiTimer <= 0) State.remote.emoji = null;
+      }
+
+      if (State.screen === 'play') {
+        previewBirdObj.group.visible = false;
+
+        const speed = State.restaurant.purchasedIds.includes('eq_boots') ? 5.6 : 4.5;
+        const forwardX = Math.sin(State.player.yaw);
+        const forwardZ = Math.cos(State.player.yaw);
+        const rightX = Math.cos(State.player.yaw);
+        const rightZ = -Math.sin(State.player.yaw);
+
+        const moveMag = Math.hypot(joyVec.x, joyVec.y);
+        if (moveMag > 0.02) {
+          const vx = (forwardX * joyVec.y + rightX * joyVec.x) * speed * dt;
+          const vz = (forwardZ * joyVec.y + rightZ * joyVec.x) * speed * dt;
+          const next = resolveCollision(State.player.pos.x + vx, State.player.pos.z + vz);
+          State.player.pos.x = next.x;
+          State.player.pos.z = next.z;
+          State.player.bobPhase += dt * (4.5 + moveMag * 3.5);
+        } else {
+          State.player.bobPhase += dt * 0.8;
+        }
+
+        const headBob = Math.sin(State.player.bobPhase * 2) * (moveMag > 0.02 ? 0.055 : 0.012);
+        World.camera.position.set(State.player.pos.x, 1.45 + headBob, State.player.pos.z);
+        World.camera.rotation.order = 'YXZ';
+        World.camera.rotation.y = State.player.yaw;
+        World.camera.rotation.x = State.player.pitch;
+
+        const fpRig = World.getFirstPersonRig();
+        if (fpRig) {
+          fpRig.leftWing.rotation.z = 0.25 + Math.sin(State.player.bobPhase * 2) * 0.09;
+          fpRig.rightWing.rotation.z = -0.25 - Math.sin(State.player.bobPhase * 2) * 0.09;
+          if (fpRig.heldHolder.children.length > 0) fpRig.heldHolder.rotation.y += dt * 1.4;
+        }
+
+        if (State.net.role === 'guest' && State.remote.connected) {
+          guestInputTimer += dt;
+          if (guestInputTimer >= 0.055) {
+            guestInputTimer = 0;
+            Network.sendData({
+              type: 'input', mx: joyVec.x, mz: joyVec.y, yaw: State.player.yaw,
+              action: false, drop: false, targetId: State.hoveredInteractable
+            });
+          }
+        }
+
+        State.remote.pos.lerp(State.remote.targetPos, Math.min(1, dt * 14));
+        State.remote.yaw += (State.remote.targetYaw - State.remote.yaw) * Math.min(1, dt * 14);
+        World.syncRemoteBird();
+        const remBird = World.getRemoteBird();
+        if (remBird) remBird.animate(elapsed, State.remote.walkPhase, false);
+
+        updateSimulation(dt);
+        updateTargetingAndActionButton();
+      } else {
+        previewBirdObj.group.visible = (State.screen === 'menu' || State.screen === 'custom');
+        updatePreviewBird();
+        previewBirdObj.animate(elapsed, elapsed * 0.35, true);
+
+        if (State.screen === 'custom') {
+          previewBirdObj.group.rotation.y += dt * 1.1;
+          World.camera.position.set(0, 1.25, 8.4);
+          World.camera.lookAt(0, 1.05, 6.2);
+        } else if (State.screen === 'lobby') {
+          State.remote.pos.set(1.05, 0, 6.2);
+          State.remote.yaw = Math.PI;
+          World.syncRemoteBird();
+          const remBird = World.getRemoteBird();
+          if (remBird) remBird.animate(elapsed, elapsed * 0.25, false);
+          previewBirdObj.group.position.set(-1.05, 0.2, 6.2);
+          World.camera.position.set(0, 1.35, 9.0);
+          World.camera.lookAt(0, 1.0, 6.2);
+        } else {
+          previewBirdObj.group.position.set(0, 0.2, 6.2);
+          World.camera.position.set(0, 1.45, 9.2);
+          World.camera.lookAt(0, 1.05, 6.2);
+        }
+      }
+
+      World.updateParticles(dt);
+      World.renderer.render(World.scene, World.camera);
+    }
+
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>
