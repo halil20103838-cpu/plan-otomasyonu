@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Irmak</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: radial-gradient(circle at center, #2c0b16 0%, #0d0206 100%);
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            gap: 60px;
+        }
+        .heart-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 360px;
+        }
+        .heart-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 320px;
+            height: 300px;
+            transform: scale(0.3);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .heart {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            background: linear-gradient(135deg, #ff2a4b 0%, #c90025 100%);
+            transform: rotate(-45deg);
+            box-shadow: 0 0 60px rgba(255, 42, 75, 0.7), 0 0 120px rgba(201, 0, 37, 0.4);
+        }
+        .heart::before,
+        .heart::after {
+            content: "";
+            position: absolute;
+            width: 220px;
+            height: 220px;
+            background: linear-gradient(135deg, #ff2a4b 0%, #c90025 100%);
+            border-radius: 50%;
+        }
+        .heart::before {
+            top: -110px;
+            left: 0;
+        }
+        .heart::after {
+            top: 0;
+            left: 110px;
+        }
+        .message {
+            position: absolute;
+            top: 38%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            color: #ffffff;
+            font-size: 1.55rem;
+            font-weight: 700;
+            text-align: center;
+            text-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+            z-index: 10;
+            pointer-events: none;
+            letter-spacing: 0.5px;
+            line-height: 1.25;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .message.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .btn-click {
+            background: linear-gradient(135deg, #ff1e42 0%, #b8001f 100%);
+            color: #ffffff;
+            border: none;
+            padding: 16px 42px;
+            font-size: 1.35rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(255, 30, 66, 0.55);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.3s ease;
+            letter-spacing: 0.5px;
+            z-index: 20;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-click:hover {
+            box-shadow: 0 10px 30px rgba(255, 30, 66, 0.75);
+            transform: scale(1.04);
+        }
+        .btn-click:active {
+            transform: scale(0.95);
+        }
+        .heartbeat {
+            animation: beat 1.3s ease-in-out infinite;
+        }
+        @keyframes beat {
+            0% { transform: scale(1.2); }
+            14% { transform: scale(1.3); }
+            28% { transform: scale(1.2); }
+            42% { transform: scale(1.34); }
+            70% { transform: scale(1.2); }
+            100% { transform: scale(1.2); }
+        }
+    </style>
+</head>
+<body>
+    <div class="heart-wrapper">
+        <div class="heart-container" id="heartBox">
+            <div class="heart"></div>
+            <div class="message" id="heartMessage">Irmakkk<br>Seni<br>Seviyorummmmmm</div>
+        </div>
+    </div>
+
+    <button class="btn-click" id="growBtn">Tıkla</button>
+
+    <script>
+        const heartBox = document.getElementById('heartBox');
+        const heartMessage = document.getElementById('heartMessage');
+        const growBtn = document.getElementById('growBtn');
+
+        let clickCount = 0;
+        const maxClicks = 7;
+        const startScale = 0.3;
+        const endScale = 1.2;
+        const step = (endScale - startScale) / maxClicks;
+
+        growBtn.addEventListener('click', () => {
+            if (clickCount < maxClicks) {
+                clickCount++;
+                const newScale = startScale + step * clickCount;
+                heartBox.style.transform = `scale(${newScale})`;
+
+                if (clickCount === maxClicks) {
+                    heartMessage.classList.add('show');
+                    heartBox.classList.add('heartbeat');
+                    growBtn.style.opacity = '0';
+                    growBtn.style.pointerEvents = 'none';
+                    setTimeout(() => {
+                        growBtn.style.display = 'none';
+                    }, 300);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
